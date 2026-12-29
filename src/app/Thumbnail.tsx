@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { DishIcon } from '../games/fuente/ui/DishIcon';
 import styles from './Catalog.module.css';
 
 const range = (length: number) => Array.from({ length }, (_, index) => index);
@@ -80,17 +81,18 @@ function Pests() {
   );
 }
 
-function Dish() {
+/** La fuente de la barra: una bandeja de madera con tres platos de sushi. */
+function SushiTray() {
   return (
     <>
-      <ellipse className={`${styles.cellSand} ${styles.outline}`} cx="60" cy="40" rx="55" ry="34" />
-      <ellipse className={styles.cellLight} cx="60" cy="40" rx="45" ry="26" />
-      <circle className={`${styles.seat2} ${styles.outline}`} cx="35" cy="40" r="13" />
-      <circle className={`${styles.seat3} ${styles.outline}`} cx="60" cy="30" r="12" />
-      <circle className={`${styles.seat1} ${styles.outline}`} cx="85" cy="41" r="13" />
-      <circle className={`${styles.seat4} ${styles.outline}`} cx="60" cy="54" r="9" />
-      <circle className={styles.cellLight} cx="35" cy="40" r="5" />
-      <circle className={styles.cellLight} cx="85" cy="41" r="5" />
+      <path className={`${styles.wood} ${styles.outline}`} d="M4 22h112v40H4z" />
+      <path className={`${styles.woodEdge} ${styles.outline}`} d="M4 62h112v7H4zM18 69h14v6H18zM88 69h14v6H88z" />
+      <ellipse className={`${styles.cellLight} ${styles.outline}`} cx="23" cy="50" rx="18" ry="7" />
+      <ellipse className={`${styles.cellLight} ${styles.outline}`} cx="60" cy="50" rx="18" ry="7" />
+      <ellipse className={`${styles.cellLight} ${styles.outline}`} cx="97" cy="50" rx="18" ry="7" />
+      <DishIcon kind="nigiri" x={6} y={18} width={34} height={34} />
+      <DishIcon kind="maki3" x={44} y={19} width={32} height={32} />
+      <DishIcon kind="shrimpTempura" x={80} y={17} width={34} height={34} />
     </>
   );
 }
@@ -115,7 +117,7 @@ const DRAWINGS: Readonly<Record<string, () => ReactNode>> = {
   ludo: Ludo,
   damas: Checkers,
   plagas: Pests,
-  fuente: Dish,
+  fuente: SushiTray,
   vitral: StainedGlass,
 };
 

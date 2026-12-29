@@ -253,6 +253,15 @@
     margin: 0.25rem 0;
   }
 
+  /* Con elecciones a la vez el resumen es largo: tres líneas, y entero en el de abajo. */
+  header .brief:not(:empty) {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+  }
+
   .stack > .board {
     padding: 0.5rem;
   }

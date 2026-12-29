@@ -6,6 +6,11 @@ import type { LaddersMove, LaddersState, LaddersView } from './escaleras';
 import { laddersBot } from './escaleras/bot';
 import { describeLaddersEvent, laddersContent } from './escaleras/content';
 import { LaddersBoard } from './escaleras/ui/LaddersBoard';
+import { fuenteGame } from './fuente';
+import type { FuenteMove, FuenteState, FuenteView } from './fuente';
+import { fuenteEasyBot, fuenteNormalBot } from './fuente/bot';
+import { describeFuenteEvent, fuenteContent } from './fuente/content';
+import { FuenteBoard } from './fuente/ui/FuenteBoard';
 import { ludoGame } from './ludo';
 import type { LudoMove, LudoState, LudoView } from './ludo';
 import { ludoEasyBot, ludoNormalBot } from './ludo/bot';
@@ -79,5 +84,14 @@ const ludo: GameModule<LudoState, LudoMove, LudoView> = {
   describeEvent: (event, seats, _viewer, language) => describeLudoEvent(event, seats, language),
 };
 
+const fuente: GameModule<FuenteState, FuenteMove, FuenteView> = {
+  entry: { definition: fuenteGame, bots: { normal: fuenteNormalBot, easy: fuenteEasyBot } },
+  content: fuenteContent,
+  Board: FuenteBoard,
+  // Todos los bots eligen en cada vuelta: con 4 son 1,8 s de espera por elección.
+  botPauseMs: 450,
+  describeEvent: (event, seats, _viewer, language) => describeFuenteEvent(event, seats, language),
+};
+
 /** Juegos disponibles, en el orden del catálogo. */
-export const games: readonly AnyGameModule[] = [ladders, ludo];
+export const games: readonly AnyGameModule[] = [ladders, ludo, fuente];

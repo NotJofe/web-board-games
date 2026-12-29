@@ -1,0 +1,106 @@
+import { joinNames, useLanguage, type Localized } from '../../../i18n';
+
+const points = (value: number) => `${value} ${Math.abs(value) === 1 ? 'punto' : 'puntos'}`;
+const signed = (value: number) => (value > 0 ? `+${value}` : `${value}`);
+
+const es = {
+  round: (round: number, total: number) => `Ronda ${round} de ${total}`,
+  picksLeft: (count: number) => (count === 1 ? 'Queda 1 elección' : `Quedan ${count} elecciones`),
+  passTo: (name: string) => `Pasas a ${name}`,
+  receiveFrom: (name: string) => `Recibes de ${name}`,
+  hand: 'Tu fuente',
+  touchHint: 'Toca un plato para ver su regla.',
+  change: (now: number, after: number) =>
+    `Si la ronda terminara ahora: de ${now} a ${points(after)} (${signed(after - now)}).`,
+  take: (name: string) => `Tomar ${name}`,
+  takeNone: 'Tomar plato',
+  notYet: 'Aún no puedes tomar: eligen primero los bots.',
+  chosen: (name: string) => `Elegiste ${name}.`,
+  chosenMark: 'Elegido',
+  ready: (names: readonly string[]) => `Ya eligieron: ${joinNames('es', names)}.`,
+  pending: (names: readonly string[]) => `Falta: ${joinNames('es', names)}.`,
+  done: 'Ya eligió',
+  waiting: 'Falta elegir',
+  lastReveal: 'Lo último que se tomó',
+  alsoGot: (name: string) => `y la última: ${name}`,
+  yourTable: 'Tu mesa',
+  tableOf: (name: string) => `Mesa de ${name}`,
+  otherTables: 'Las otras mesas',
+  emptyTable: 'Sin platos todavía.',
+  roundNow: (value: number) => `Ronda: ${value}`,
+  maki: (pieces: number) => `Maki: ${pieces}`,
+  mochis: (count: number) => `Mochis: ${count}`,
+  total: (value: number) => `Total: ${value}`,
+  statsHint: 'Ronda: puntos si terminara ahora. Total: rondas ya puntuadas.',
+  tempura: 'Tempura',
+  makiName: 'Maki',
+  pieces: (count: number) => `${count} piezas`,
+  pairs: (count: number) => (count === 1 ? '1 pareja' : `${count} parejas`),
+  kept: 'se guarda',
+  points,
+  roundOver: (round: number) => `Fin de la ronda ${round}`,
+  roundLine: (round: number, total: number) => `${signed(round)} en la ronda, ${total} en total`,
+  proceed: 'Seguir',
+  history: 'Puntos de rondas anteriores',
+  finalTitle: 'Puntuación final',
+  player: 'Jugador',
+  shortRound: (round: number) => `R${round}`,
+  mochiColumn: 'Mochi',
+  totalColumn: 'Total',
+  mochiDetail: (count: number) => (count === 1 ? '1 mochi' : `${count} mochis`),
+};
+
+export type FuenteTexts = typeof es;
+
+const enPoints = (value: number) => `${value} ${Math.abs(value) === 1 ? 'point' : 'points'}`;
+
+const en: FuenteTexts = {
+  round: (round, total) => `Round ${round} of ${total}`,
+  picksLeft: (count) => (count === 1 ? '1 pick left' : `${count} picks left`),
+  passTo: (name) => `You pass to ${name}`,
+  receiveFrom: (name) => `You receive from ${name}`,
+  hand: 'Your platter',
+  touchHint: 'Tap a dish to see its rule.',
+  change: (now, after) =>
+    `If the round ended now: from ${now} to ${enPoints(after)} (${signed(after - now)}).`,
+  take: (name) => `Take ${name}`,
+  takeNone: 'Take dish',
+  notYet: "You can't take one yet: bots pick first.",
+  chosen: (name) => `You picked ${name}.`,
+  chosenMark: 'Picked',
+  ready: (names) => `Already picked: ${joinNames('en', names)}.`,
+  pending: (names) => `Still to pick: ${joinNames('en', names)}.`,
+  done: 'Picked',
+  waiting: 'Still to pick',
+  lastReveal: 'Last dishes taken',
+  alsoGot: (name) => `and the last one: ${name}`,
+  yourTable: 'Your table',
+  tableOf: (name) => `${name}'s table`,
+  otherTables: 'Other tables',
+  emptyTable: 'No dishes yet.',
+  roundNow: (value) => `Round: ${value}`,
+  maki: (pieces) => `Maki: ${pieces}`,
+  mochis: (count) => `Mochi: ${count}`,
+  total: (value) => `Total: ${value}`,
+  statsHint: 'Round: points if it ended now. Total: rounds already scored.',
+  tempura: 'Tempura',
+  makiName: 'Maki',
+  pieces: (count) => `${count} pieces`,
+  pairs: (count) => (count === 1 ? '1 pair' : `${count} pairs`),
+  kept: 'kept for later',
+  points: enPoints,
+  roundOver: (round) => `End of round ${round}`,
+  roundLine: (round, total) => `${signed(round)} this round, ${total} in total`,
+  proceed: 'Continue',
+  history: 'Points from earlier rounds',
+  finalTitle: 'Final score',
+  player: 'Player',
+  shortRound: (round) => `R${round}`,
+  mochiColumn: 'Mochi',
+  totalColumn: 'Total',
+  mochiDetail: (count) => `${count} mochi`,
+};
+
+const TEXTS: Localized<FuenteTexts> = { es, en };
+
+export const useFuenteTexts = () => TEXTS[useLanguage().language];

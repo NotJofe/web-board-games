@@ -77,11 +77,11 @@ describe('portada', () => {
 });
 
 describe('juegos bloqueados', () => {
-  it('son cuatro, dentro de la sección, después de los activos y sin nada que pulsar ni enfocar', () => {
+  it('son tres, dentro de la sección, después de los activos y sin nada que pulsar ni enfocar', () => {
     render(appOf(games()));
-    expect(locked()).toHaveLength(4);
+    expect(locked()).toHaveLength(3);
     expect(locked().map(titleOf)).toEqual(UPCOMING.map((next) => next.name.es));
-    expect(within(section()).getAllByRole('article').slice(-4)).toEqual(locked());
+    expect(within(section()).getAllByRole('article').slice(-3)).toEqual(locked());
     for (const card of locked()) {
       expect(card.querySelectorAll(FOCUSABLE)).toHaveLength(0);
       expect(card.parentElement!.matches(FOCUSABLE)).toBe(false);

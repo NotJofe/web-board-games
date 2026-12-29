@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '../components/Button';
 import { PlayerMarker } from '../components/PlayerMarker';
 import {
@@ -105,8 +105,22 @@ function TableContent({ game, initialMatch, onRematch, onBack }: TableProps) {
     viewer = holder === next.id ? holder : null;
     if (viewer === null) passTo = next;
   } else {
-    viewer = holder && getLegalMoves(entry, match, holder).length > 0 ? holder : null;
+    // Mientras juega un bot nadie ha confirmado tener el dispositivo: ninguna vista privada.
+    viewer = null;
   }
+
+  /**
+   * Con elecciones a la vez, una jugada puede no escribir nada en el registro: entonces la
+   * «última jugada» sigue siendo la anterior.
+   */
+  const advance = useCallback(
+    (after: Match, before: Match) => {
+      const length = (of: Match) => getView(entry, of, of.seats[0]!.id).log.length;
+      const silent = entry.definition.hasHiddenInfo && length(after) === length(before);
+      setStep((old) => ({ match: after, previous: silent ? old.previous : before }));
+    },
+    [entry],
+  );
 
   useEffect(() => {
     try {
@@ -122,13 +136,13 @@ function TableContent({ game, initialMatch, onRematch, onBack }: TableProps) {
     if (!botTurn) return;
     const timer = setTimeout(() => {
       try {
-        setStep({ match: playBotMove(entry, match), previous: match });
+        advance(playBotMove(entry, match), match);
       } catch (error) {
         setFailure({ error });
       }
     }, botDelay(game.botPauseMs));
     return () => clearTimeout(timer);
-  }, [entry, match, botTurn, game.botPauseMs]);
+  }, [entry, match, botTurn, game.botPauseMs, advance]);
 
   useEffect(() => {
     if (!ending) return;
@@ -159,7 +173,7 @@ function TableContent({ game, initialMatch, onRematch, onBack }: TableProps) {
     try {
       // Antes de jugar ya vio todo: el resumen de su próximo turno empieza aquí.
       const seen = markLogSeen(entry, match, viewer);
-      setStep({ match: playMove(entry, seen, viewer, move), previous: match });
+      advance(playMove(entry, seen, viewer, move), match);
       setHolder(viewer);
     } catch (error) {
       setFailure({ error });
@@ -167,12 +181,23 @@ function TableContent({ game, initialMatch, onRematch, onBack }: TableProps) {
   };
 
   const view = viewer === null ? null : getView(entry, match, viewer);
-  const describe = (event: object) => game.describeEvent(event, seats, viewer!, language);
+  // Sin vista en pantalla solo se describe lo público, así que da igual el puesto.
+  const describe = (event: object) =>
+    game.describeEvent(event, seats, viewer ?? next!.id, language);
+  const added = (player: PlayerId, before: Match) =>
+    getView(entry, match, player).log.slice(getView(entry, before, player).log.length);
   // Una jugada puede escribir varias entradas: se muestran todas.
-  const lastEvents =
-    view && viewer !== null && previous
-      ? view.log.slice(getView(entry, previous, viewer).log.length)
-      : [];
+  let lastEvents: readonly object[] = [];
+  if (previous && viewer !== null) lastEvents = added(viewer, previous);
+  else if (previous && needsPass && botTurn) {
+    // En la espera la miran todos: solo las entradas que cada puesto ve exactamente igual.
+    const [first, ...others] = seats.map((seat) =>
+      added(seat.id, previous).map((event) => JSON.stringify(event)),
+    );
+    lastEvents = first!
+      .filter((event, index) => others.every((log) => log[index] === event))
+      .map((event) => JSON.parse(event) as object);
+  }
   const unseen = viewer === null ? [] : getUnseenLog(entry, match, viewer);
   const viewerName = seats.find((seat) => seat.id === viewer)?.name;
 
@@ -193,7 +218,10 @@ function TableContent({ game, initialMatch, onRematch, onBack }: TableProps) {
             t.table.over
           )}
         </p>
-        <p className={styles.lastMove} aria-live="polite">
+        <p
+          className={hasHiddenInfo ? `${styles.lastMove} ${styles.brief}` : styles.lastMove}
+          aria-live="polite"
+        >
           {lastEvents.length > 0 && t.table.lastMove(lastEvents.map(describe).join(' '))}
         </p>
         <ul className={styles.players} aria-label={t.table.players}>
@@ -239,7 +267,10 @@ function TableContent({ game, initialMatch, onRematch, onBack }: TableProps) {
             {t.table.passTo(passTo.name)}
           </h2>
           <p>{t.table.keepSecret}</p>
-          <Button onClick={() => setHolder(passTo.id)}>{t.table.confirmTurn(passTo.name)}</Button>
+          {/* El segundo toque de un doble toque no muestra las cartas de nadie. */}
+          <Button onClick={(event) => event.detail < 2 && setHolder(passTo.id)}>
+            {t.table.confirmTurn(passTo.name)}
+          </Button>
         </section>
       )}
 

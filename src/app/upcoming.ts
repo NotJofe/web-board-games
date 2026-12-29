@@ -23,16 +23,6 @@ export const UPCOMING = [
     },
   },
   {
-    id: 'fuente',
-    minPlayers: 2,
-    maxPlayers: 5,
-    name: { es: 'Pasa la fuente', en: 'Pass the dish' },
-    description: {
-      es: 'Elige un plato, pasa el resto y arma la mejor mesa.',
-      en: 'Pick a dish, pass the rest on and build the best table.',
-    },
-  },
-  {
     id: 'vitral',
     minPlayers: 2,
     maxPlayers: 4,

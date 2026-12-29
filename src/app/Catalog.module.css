@@ -423,3 +423,11 @@
   stroke-width: 3;
   stroke-linejoin: round;
 }
+
+.wood {
+  fill: color-mix(in srgb, var(--palette-caramel) 40%, var(--palette-sand));
+}
+
+.woodEdge {
+  fill: color-mix(in srgb, var(--palette-caramel) 60%, var(--palette-ink));
+}

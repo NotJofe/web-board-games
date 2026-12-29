@@ -1,0 +1,460 @@
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.6rem;
+  overflow-wrap: anywhere;
+}
+
+.layout h3 {
+  margin: 0 0 0.35rem;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  line-height: 1.2;
+}
+
+.layout p,
+.layout ul {
+  margin: 0;
+}
+
+.layout ul {
+  padding: 0;
+  list-style: none;
+}
+
+.status p {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.35;
+}
+
+.route {
+  color: var(--color-ink-soft);
+}
+
+.name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+  font-weight: 700;
+}
+
+.name > svg {
+  flex: none;
+}
+
+/* Lo último que se tomó: todos juntos, en una sola fila. */
+.reveal {
+  min-width: 0;
+}
+
+.reveal ul {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.reveal li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  padding: 0.2rem 0.1rem;
+  background: white;
+  border: 1px solid var(--color-line-soft);
+  border-radius: var(--radius-small);
+  text-align: center;
+  font-size: 0.7rem;
+  line-height: 1.2;
+}
+
+/* La forma va sobre el nombre: con cinco columnas no caben lado a lado. */
+.reveal li .name {
+  flex-direction: column;
+  max-width: 100%;
+  gap: 0;
+}
+
+.reveal li .name > svg {
+  width: 0.8rem;
+  height: 0.8rem;
+}
+
+.reveal li .name > span {
+  min-width: 0;
+  line-height: 1.1;
+}
+
+/* En celular, con 4 o 5 jugadores, una fila por persona: los nombres se leen enteros. */
+@media (max-width: 30rem) {
+  .reveal ul[data-many] {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 2px;
+  }
+
+  .reveal ul[data-many] li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 3rem 6.5rem;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0 0.35rem;
+    text-align: left;
+    font-size: 0.75rem;
+  }
+
+  .reveal ul[data-many] li .name {
+    flex-direction: row;
+    gap: 0.25rem;
+  }
+
+  .reveal ul[data-many] .takenIcons > svg {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+
+  .reveal ul[data-many] .takenIcons > .lastIcon {
+    width: 1.2rem;
+    height: 1.2rem;
+  }
+}
+
+.takenIcons {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+}
+
+.takenIcons > svg {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+.takenIcons > .lastIcon {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+/* La fuente: una bandeja de madera de barra, con los platos encima. */
+.tray {
+  padding: 0.5rem 0.4rem 0.6rem;
+  border: 3px solid color-mix(in srgb, var(--palette-caramel) 60%, var(--palette-ink));
+  border-radius: var(--radius-large);
+  background: repeating-linear-gradient(
+    178deg,
+    color-mix(in srgb, var(--palette-caramel) 40%, var(--palette-sand)) 0 1.1rem,
+    color-mix(in srgb, var(--palette-caramel) 55%, var(--palette-sand)) 1.1rem 1.2rem
+  );
+}
+
+.hand {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.35rem;
+  max-width: 34rem;
+  margin-inline: auto !important;
+}
+
+.hand li {
+  display: flex;
+}
+
+.card {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  min-width: 0;
+  min-height: 5.6rem;
+  padding: 0.3rem 0.15rem;
+  border: 2px solid var(--color-ink);
+  border-radius: var(--radius-large);
+  background: white;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.15;
+  hyphens: auto;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Elegido: borde grueso y relleno, sin moverse bajo el dedo; no depende solo del color. */
+.card[aria-pressed='true'] {
+  border-width: 4px;
+  background: var(--color-highlight);
+}
+
+.card[aria-disabled='true'] {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.cardIcon {
+  width: 3.125rem;
+  height: 3.125rem;
+  max-width: 100%;
+}
+
+.mark {
+  padding: 0 0.4rem;
+  border-radius: var(--radius-small);
+  background: var(--color-ink);
+  color: white;
+}
+
+.detail {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.4rem;
+  min-height: 8rem;
+  font-size: 0.875rem;
+  line-height: 1.35;
+}
+
+.take {
+  width: 100%;
+  max-width: 24rem;
+  margin-inline: auto;
+  touch-action: manipulation;
+}
+
+.who {
+  font-size: 0.875rem;
+  color: var(--color-ink-soft);
+}
+
+.summary {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.6rem;
+  border: 3px solid var(--color-line);
+  border-radius: var(--radius-large);
+  background: var(--color-highlight);
+}
+
+.breakdown {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: 0.5rem;
+}
+
+.breakdownPlayer {
+  padding: 0.4rem 0.5rem;
+  border-radius: var(--radius-small);
+  background: white;
+}
+
+.breakdownPlayer h4 {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 0.5rem;
+  margin: 0 0 0.25rem;
+  font-size: 0.875rem;
+}
+
+.rows {
+  font-size: 0.8125rem;
+  line-height: 1.25;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.1rem 0;
+  border-top: 1px solid var(--color-line-soft);
+}
+
+.rowIcons {
+  display: flex;
+  flex: none;
+  gap: 0.15rem;
+  min-width: 3.9rem;
+}
+
+.stackIcon {
+  display: flex;
+  align-items: flex-end;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.smallIcon {
+  width: 1.9rem;
+  height: 1.9rem;
+}
+
+.rowLabel {
+  flex: 1;
+  min-width: 0;
+}
+
+.rowPoints {
+  flex: none;
+  font-weight: 700;
+}
+
+.mine,
+.others {
+  padding-top: 0.5rem;
+  border-top: 2px solid var(--color-line);
+}
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.7rem;
+  font-size: 0.8125rem;
+}
+
+.others > ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: 0.4rem;
+}
+
+.others > ul > li {
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--color-line-soft);
+  border-radius: var(--radius-small);
+  background: white;
+}
+
+.rivalHead {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+}
+
+.done,
+.pendingBadge {
+  flex: none;
+  padding: 0 0.4rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-small);
+  font-size: 0.75rem;
+}
+
+.pendingBadge {
+  border-style: dashed;
+}
+
+.miniDishes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.5rem;
+}
+
+.miniDishes li {
+  display: flex;
+  align-items: flex-end;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.statsHint,
+.empty {
+  color: var(--color-ink-soft);
+  font-size: 0.8125rem;
+}
+
+.layout .statsHint {
+  margin-top: 0.3rem;
+}
+
+.history summary {
+  min-height: 44px;
+  padding: 0.6rem 0;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.final {
+  width: 100%;
+  border-collapse: collapse;
+  background: white;
+  font-size: 0.8125rem;
+  text-align: center;
+}
+
+.final th,
+.final td {
+  padding: 0.3rem 0.15rem;
+  border: 1px solid var(--color-line-soft);
+}
+
+.final th[scope='row'] {
+  text-align: left;
+}
+
+.final small {
+  display: block;
+  font-size: 0.7rem;
+}
+
+@media (min-width: 48rem) {
+  .hand {
+    grid-template-columns: none;
+    grid-auto-columns: minmax(0, 7rem);
+    grid-auto-flow: column;
+    justify-content: center;
+    max-width: none;
+  }
+
+  .detail {
+    min-height: 7rem;
+  }
+}
+
+/* Revelado y paso de fuentes: primero aparecen los platos, luego llega la fuente nueva. */
+.pop {
+  animation: pop 350ms ease-out both;
+}
+
+.fromLeft {
+  animation: from-left 450ms 350ms ease-out both;
+}
+
+.fromRight {
+  animation: from-right 450ms 350ms ease-out both;
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+@keyframes from-left {
+  from {
+    opacity: 0;
+    transform: translateX(-3rem);
+  }
+}
+
+@keyframes from-right {
+  from {
+    opacity: 0;
+    transform: translateX(3rem);
+  }
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

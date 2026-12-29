@@ -13,6 +13,7 @@ import {
   fixSeeds,
   heading,
   moveButtons,
+  passButton,
   person,
   playToEnd,
   raceModule,
@@ -57,15 +58,56 @@ describe('"Última jugada"', () => {
       step();
       if (probe.applied.length > played) from = length;
       const viewer = viewerId();
-      if (!viewer || probe.applied.length === 0 || finished()) continue;
-      const fresh = cardsGame
-        .viewFor(cardState(probe), viewer)
-        .log.slice(from)
-        .map((event) => module.describeEvent(event, match, viewer as PlayerId, 'es'));
+      if (probe.applied.length === 0 || finished()) continue;
+      const freshFor = (id: string) => cardsGame.viewFor(cardState(probe), id).log.slice(from);
+      const describeFor = (id: string) => (event: ReturnType<typeof freshFor>[number]) =>
+        module.describeEvent(event, match, id as PlayerId, 'es');
+      if (!viewer) {
+        // Aviso de relevo: nada. Espera de un bot: solo lo que todos ven igual.
+        if (passButton()) {
+          expect(lastMoveLine(), `paso ${i}, relevo`).toBeNull();
+          continue;
+        }
+        const [first, ...others] = match.map((seat) => freshFor(seat.id));
+        const shared = first!.filter((event, n) =>
+          others.every((log) => JSON.stringify(log[n]) === JSON.stringify(event)),
+        );
+        expect(lastMoveLine(), `paso ${i}, espera`).toBe(
+          shared.length ? `Última jugada: ${shared.map(describeFor('p1')).join(' ')}` : null,
+        );
+        if (first!.length > 1 && shared.length > 0) doubles++;
+        continue;
+      }
+      const fresh = freshFor(viewer).map(describeFor(viewer));
       expect(lastMoveLine(), `paso ${i}`).toBe(`Última jugada: ${fresh.join(' ')}`);
       if (fresh.length > 1) doubles++;
     }
     expect(doubles, 'ninguna jugada con varias entradas quedó a la vista').toBeGreaterThan(0);
+  });
+
+  it(`en la espera de un bot no aparece ninguna entrada que difiera entre puestos (semilla ${SEED})`, () => {
+    const { module, probe } = cardsModule();
+    render(appOf([module]));
+    startGame([person('Ana'), person('Beto'), robot('R1')]);
+    const match = ['Ana', 'Beto', 'R1'].map((name, i) => ({ id: `p${i + 1}`, name, kind: 'human' as const }));
+    let checked = 0;
+    for (let i = 0; !finished(); i++) {
+      expect(i).toBeLessThan(100);
+      step();
+      if (finished() || passButton() || board()) continue;
+      const logs = match.map((seat) => cardsGame.viewFor(cardState(probe), seat.id).log);
+      const line = lastMoveLine() ?? '';
+      logs[0]!.forEach((_, n) => {
+        if (new Set(logs.map((log) => JSON.stringify(log[n]))).size === 1) return;
+        for (const [s, seat] of match.entries()) {
+          const text = module.describeEvent(logs[s]![n]!, match, seat.id, 'es');
+          expect(line, `paso ${i}, entrada ${n} vista por ${seat.name}`).not.toContain(text);
+        }
+        checked++;
+      });
+      expect(document.documentElement.outerHTML, `paso ${i}`).not.toContain('CARTA[');
+    }
+    expect(checked, 'no hubo esperas con entradas privadas').toBeGreaterThan(0);
   });
 
   it.each([

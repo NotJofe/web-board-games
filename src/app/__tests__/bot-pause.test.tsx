@@ -29,10 +29,11 @@ describe('botDelay', () => {
     expect([botDelay(), botDelay(800), botDelay(300)]).toEqual([500, 500, 300]);
   });
 
-  it('en el registro solo Ludo la acorta', () => {
+  it('en el registro solo Ludo y Pasa la fuente la acortan', () => {
     expect(Object.fromEntries(games.map((g) => [g.entry.definition.id, g.botPauseMs]))).toEqual({
       escaleras: undefined,
       ludo: 800,
+      fuente: 450,
     });
   });
 });

@@ -1,0 +1,87 @@
+.icon {
+  display: block;
+  stroke: var(--color-ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  overflow: visible;
+}
+
+.rice,
+.paper {
+  fill: white;
+}
+
+.fish,
+.tail {
+  fill: color-mix(in srgb, var(--palette-rust) 80%, white);
+}
+
+.stripe {
+  fill: none;
+  stroke: white;
+  stroke-width: 2.5;
+}
+
+.cap,
+.sauce,
+.half {
+  fill: var(--palette-red);
+}
+
+.glass {
+  fill: color-mix(in srgb, var(--palette-caramel) 45%, var(--palette-ink));
+}
+
+.sauce {
+  stroke: none;
+}
+
+.nori {
+  fill: color-mix(in srgb, var(--palette-petrol) 45%, var(--palette-ink));
+}
+
+.green {
+  fill: var(--palette-teal);
+}
+
+.egg {
+  fill: var(--palette-amber);
+}
+
+.batter {
+  fill: color-mix(in srgb, var(--palette-amber) 70%, white);
+}
+
+.crumb,
+.thin {
+  fill: none;
+  stroke-width: 1.5;
+}
+
+.pepper {
+  fill: none;
+  stroke: var(--palette-wine);
+  stroke-width: 4;
+}
+
+.ginger {
+  fill: color-mix(in srgb, var(--palette-red) 25%, white);
+}
+
+.gingerDark {
+  fill: color-mix(in srgb, var(--palette-red) 45%, white);
+}
+
+.puffer {
+  fill: var(--palette-sand);
+}
+
+.mochiGreen {
+  fill: var(--palette-mint);
+}
+
+.shine {
+  fill: none;
+  stroke: white;
+}
