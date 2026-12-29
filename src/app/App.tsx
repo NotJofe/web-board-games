@@ -2,13 +2,16 @@ import { useLayoutEffect, useState } from 'react';
 import { Button } from '../components/Button';
 import { createMatch, deleteMatch, loadMatch, newSeed, type Match, type Seat } from '../engine';
 import { games as registeredGames, type AnyGameModule } from '../games/registry';
+import { LanguageProvider, useLanguage, type Localized } from '../i18n';
 import styles from './app.module.css';
 import { Catalog } from './Catalog';
 import { ErrorBoundary } from './ErrorBoundary';
+import { LanguageSwitch } from './LanguageSwitch';
 import { ManualText } from './ManualText';
 import { ScreenTitle } from './ScreenTitle';
 import { Setup } from './Setup';
 import { Table } from './Table';
+import { useTexts } from './texts';
 import './theme.css';
 
 type Screen =
@@ -16,9 +19,25 @@ type Screen =
   | { name: 'manual' | 'setup' | 'error'; gameId: string }
   | { name: 'table'; gameId: string; match: Match; key: number };
 
+const DESCRIPTION: Localized<string> = {
+  es: 'Juegos de mesa en el navegador: en la misma pantalla o contra la computadora.',
+  en: 'Board games in your browser: on one screen or against the computer.',
+};
+
 export function App({ games = registeredGames }: { games?: readonly AnyGameModule[] }) {
+  return (
+    <LanguageProvider>
+      <Screens games={games} />
+    </LanguageProvider>
+  );
+}
+
+function Screens({ games }: { games: readonly AnyGameModule[] }) {
+  const { language } = useLanguage();
+  const t = useTexts();
   const [screen, setScreen] = useState<Screen>({ name: 'catalog' });
   const [tableCount, setTableCount] = useState(0);
+  const [paused, setPaused] = useState(false);
 
   const toCatalog = () => setScreen({ name: 'catalog', returning: true });
   const find = (gameId: string) => games.find((game) => game.entry.definition.id === gameId);
@@ -28,6 +47,14 @@ export function App({ games = registeredGames }: { games?: readonly AnyGameModul
   useLayoutEffect(() => {
     if (screen.name !== 'catalog') document.documentElement.scrollTop = 0;
   }, [screen]);
+
+  const gameName = game?.content[language].name;
+  useLayoutEffect(() => {
+    document.title = gameName ? `${gameName} · ${t.pageTitle}` : t.pageTitle;
+    document
+      .querySelector('meta[name="description"]')
+      ?.setAttribute('content', DESCRIPTION[language]);
+  }, [gameName, language, t]);
 
   const openTable = (gameId: string, match: Match) => {
     setTableCount(tableCount + 1);
@@ -57,6 +84,8 @@ export function App({ games = registeredGames }: { games?: readonly AnyGameModul
       <Catalog
         games={games}
         returning={screen.name === 'catalog' && screen.returning === true}
+        paused={paused}
+        onTogglePause={() => setPaused((value) => !value)}
         onNew={(gameId) => setScreen({ name: 'setup', gameId })}
         onContinue={resume}
         onManual={(gameId) => setScreen({ name: 'manual', gameId })}
@@ -65,9 +94,9 @@ export function App({ games = registeredGames }: { games?: readonly AnyGameModul
   } else if (screen.name === 'manual') {
     content = (
       <article className={styles.panel}>
-        <ScreenTitle>Cómo se juega: {game.content.name}</ScreenTitle>
-        <ManualText content={game.content} />
-        <Button onClick={toCatalog}>Volver al catálogo</Button>
+        <ScreenTitle>{t.manual.title(game.content[language].name)}</ScreenTitle>
+        <ManualText content={game.content[language]} />
+        <Button onClick={toCatalog}>{t.backToCatalog}</Button>
       </article>
     );
   } else if (screen.name === 'setup') {
@@ -89,14 +118,14 @@ export function App({ games = registeredGames }: { games?: readonly AnyGameModul
   } else {
     content = (
       <div className={styles.panel} role="alert">
-        <ScreenTitle>No pudimos empezar la partida</ScreenTitle>
-        <p>El juego tuvo un error. Puedes intentarlo de nuevo o elegir otro.</p>
+        <ScreenTitle>{t.errors.startTitle}</ScreenTitle>
+        <p>{t.errors.start}</p>
         <div className={styles.row}>
           <Button onClick={() => setScreen({ name: 'setup', gameId: screen.gameId })}>
-            Empezar otra partida
+            {t.errors.startAnother}
           </Button>
           <Button variant="secondary" onClick={toCatalog}>
-            Volver al catálogo
+            {t.backToCatalog}
           </Button>
         </div>
       </div>
@@ -105,15 +134,18 @@ export function App({ games = registeredGames }: { games?: readonly AnyGameModul
 
   return (
     <main className={onHome ? undefined : styles.page}>
-      <ErrorBoundary
-        fallback={
-          <div className={styles.panel} role="alert">
-            <p>Algo salió mal. Recarga la página para volver a empezar.</p>
-          </div>
-        }
-      >
-        {content}
-      </ErrorBoundary>
+      <ErrorBoundary fallback={<PageError />}>{content}</ErrorBoundary>
+      {/* La portada coloca el suyo. */}
+      {!onHome && <LanguageSwitch className={styles.language} />}
     </main>
+  );
+}
+
+function PageError() {
+  const t = useTexts();
+  return (
+    <div className={styles.panel} role="alert">
+      <p>{t.errors.page}</p>
+    </div>
   );
 }

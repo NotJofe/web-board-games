@@ -1,4 +1,10 @@
+import { useLanguage, type Localized } from '../i18n';
 import styles from './Die.module.css';
+
+const LABELS: Localized<(value: number | null) => string> = {
+  es: (value) => (value === null ? 'Dado sin lanzar' : `Dado: ${value}`),
+  en: (value) => (value === null ? 'Die not rolled yet' : `Die: ${value}`),
+};
 
 /** Puntos de cada cara sobre una rejilla de 3x3 (0 a 8). */
 const PIPS: Record<number, readonly number[]> = {
@@ -18,12 +24,13 @@ interface DieProps {
 }
 
 export function Die({ value, rolling = false }: DieProps) {
+  const { language } = useLanguage();
   return (
     <svg
       className={rolling ? `${styles.die} ${styles.rolling}` : styles.die}
       viewBox="0 0 48 48"
       role="img"
-      aria-label={value === null ? 'Dado sin lanzar' : `Dado: ${value}`}
+      aria-label={LABELS[language](value)}
     >
       <rect className={styles.face} x="2" y="2" width="44" height="44" rx="9" />
       {value === null ? (

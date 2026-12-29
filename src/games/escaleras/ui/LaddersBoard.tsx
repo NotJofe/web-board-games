@@ -8,15 +8,13 @@ import type { BoardProps } from '../../registry';
 import { CELL, corner, SIZE, START_HEIGHT, tokenSpot } from './geometry';
 import styles from './LaddersBoard.module.css';
 import { Ladder, Snake } from './shapes';
+import { useLaddersTexts } from './texts';
 import { useTurnAnimation } from './useTurnAnimation';
 
 const SQUARES = Array.from({ length: GOAL }, (_, index) => index + 1);
 
-const list = (jumps: typeof LADDERS) =>
-  jumps.map((jump) => `de la ${jump.from} a la ${jump.to}`).join(', ');
-
 /** Fondo, escaleras, serpientes y números: no cambian nunca. */
-const Scenery = memo(function Scenery() {
+const Scenery = memo(function Scenery({ start }: { start: string }) {
   return (
     <g>
       {SQUARES.map((square) => {
@@ -42,7 +40,7 @@ const Scenery = memo(function Scenery() {
       })}
       <rect className={styles.start} x="0" y={SIZE} width={SIZE} height={START_HEIGHT} />
       <text className={styles.startLabel} x="24" y={SIZE + START_HEIGHT / 2}>
-        Salida
+        {start}
       </text>
     </g>
   );
@@ -54,6 +52,9 @@ export function LaddersBoard({
   legalMoves,
   onMove,
 }: BoardProps<LaddersView, LaddersMove>) {
+  const t = useLaddersTexts();
+  const list = (jumps: typeof LADDERS) =>
+    jumps.map((jump) => t.jump(jump.from, jump.to)).join(', ');
   const descriptionId = useId();
   const frame = useTurnAnimation(view.log);
 
@@ -82,10 +83,10 @@ export function LaddersBoard({
           className={styles.svg}
           viewBox={`0 0 ${SIZE} ${SIZE + START_HEIGHT}`}
           role="img"
-          aria-label={`Tablero de ${GOAL} casillas`}
+          aria-label={t.board(GOAL)}
           aria-describedby={descriptionId}
         >
-          <Scenery />
+          <Scenery start={t.start} />
           {tokens.map(({ player, square }) => {
             const sharing = tokens.filter((token) => token.square === square);
             const spot = tokenSpot(
@@ -112,17 +113,14 @@ export function LaddersBoard({
         </svg>
         <div id={descriptionId} className={styles.srOnly}>
           <p>
-            Posiciones:{' '}
-            {view.players
-              .map((player) => {
-                const square = view.positions[player] ?? 0;
-                return `${nameOf(player)} ${square === 0 ? 'en la salida' : `en la casilla ${square}`}`;
-              })
-              .join('; ')}
-            .
+            {t.positions(
+              view.players
+                .map((player) => t.position(nameOf(player), view.positions[player] ?? 0))
+                .join('; '),
+            )}
           </p>
-          <p>Escaleras: {list(LADDERS)}.</p>
-          <p>Serpientes: {list(SNAKES)}.</p>
+          <p>{t.ladders(list(LADDERS))}</p>
+          <p>{t.snakes(list(SNAKES))}</p>
         </div>
       </div>
 
@@ -138,16 +136,16 @@ export function LaddersBoard({
           onClick={roll}
           onKeyDown={ignoreRepeat}
         >
-          Lanzar
+          {t.roll}
         </Button>
         <p className={styles.hint}>
           {view.current === null
             ? frame
               ? '\u00a0' // La ficha aún va hacia la meta.
-              : 'Partida terminada'
+              : t.over
             : move
-              ? `Te toca, ${nameOf(view.current)}`
-              : `Espera: juega ${nameOf(view.current)}`}
+              ? t.yourTurn(nameOf(view.current))
+              : t.waitFor(nameOf(view.current))}
         </p>
       </div>
     </div>

@@ -30,6 +30,7 @@ import { badgeSpots, CELL, center, pickPiece, place, SIZE, type Placed } from '.
 import styles from './LudoBoard.module.css';
 import { describeTokens } from './describe';
 import { optionsFor } from './options';
+import { useLudoTexts } from './texts';
 import { Scenery, type SeatByColor } from './Scenery';
 
 /** Pausa antes de jugar sola la única opción, o de pasar. */
@@ -43,6 +44,7 @@ const short = (name: string) =>
   name.length > NAME_LENGTH ? `${name.slice(0, NAME_LENGTH - 1)}…` : name;
 
 export function LudoBoard({ view, seats, legalMoves, onMove }: BoardProps<LudoView, LudoMove>) {
+  const t = useLudoTexts();
   const descriptionId = useId();
   const frame = useLogAnimation(view.log, framesFor);
 
@@ -60,7 +62,7 @@ export function LudoBoard({ view, seats, legalMoves, onMove }: BoardProps<LudoVi
     [colorKey],
   );
 
-  const options = optionsFor(view, legalMoves, nameOf);
+  const options = optionsFor(view, legalMoves, nameOf, t);
   const rollMove = legalMoves.find((move) => move.type === 'roll');
   const auto = options.length === 1 ? options[0]!.move : null;
 
@@ -180,13 +182,13 @@ export function LudoBoard({ view, seats, legalMoves, onMove }: BoardProps<LudoVi
       : null;
 
   let hint: string;
-  if (view.current === null) hint = frame ? '\u00a0' : 'Partida terminada';
-  else if (legalMoves.length === 0) hint = `Espera: juega ${nameOf(view.current)}`;
-  else if (rollMove) hint = `Te toca, ${nameOf(view.current)}`;
+  if (view.current === null) hint = frame ? '\u00a0' : t.over;
+  else if (legalMoves.length === 0) hint = t.waitFor(nameOf(view.current));
+  else if (rollMove) hint = t.yourTurn(nameOf(view.current));
   else if (auto?.type === 'pass') {
-    hint = view.sixes === 3 ? 'Tres 6 seguidos: esta tirada no vale' : 'No puedes mover';
-  } else if (auto) hint = 'Única opción';
-  else hint = `Elige una ficha, ${nameOf(view.current)}`;
+    hint = view.sixes === 3 ? t.threeSixes : t.noMoves;
+  } else if (auto) hint = t.onlyOption;
+  else hint = t.chooseToken(nameOf(view.current));
 
   return (
     <div className={styles.layout}>
@@ -195,7 +197,7 @@ export function LudoBoard({ view, seats, legalMoves, onMove }: BoardProps<LudoVi
           className={styles.svg}
           viewBox={`0 0 ${SIZE} ${SIZE}`}
           role="img"
-          aria-label="Tablero de Ludo"
+          aria-label={t.board}
           aria-describedby={descriptionId}
           onClick={tap}
           onMouseMove={(event) => point(tokenAt(event))}
@@ -214,7 +216,7 @@ export function LudoBoard({ view, seats, legalMoves, onMove }: BoardProps<LudoVi
                   {short(nameOf(player))}
                 </text>
                 <text className={styles.score} x={x} y={y + 48}>
-                  Meta {done}/{TOKENS_TO_WIN}
+                  {t.goalCount(done, TOKENS_TO_WIN)}
                 </text>
               </g>
             );
@@ -298,10 +300,14 @@ export function LudoBoard({ view, seats, legalMoves, onMove }: BoardProps<LudoVi
             const count = (test: (progress: number) => boolean) => progresses.filter(test).length;
             return (
               <p key={player}>
-                {nameOf(player)}: {count((p) => p === HOME)} en casa,{' '}
-                {count((p) => p > HOME && p <= LAST_COMMON_PROGRESS)} en juego,{' '}
-                {count((p) => p > LAST_COMMON_PROGRESS && p < GOAL)} en el pasillo,{' '}
-                {count((p) => p === GOAL)} en la meta. {describeTokens(color, progresses)}
+                {t.summary(
+                  nameOf(player),
+                  count((p) => p === HOME),
+                  count((p) => p > HOME && p <= LAST_COMMON_PROGRESS),
+                  count((p) => p > LAST_COMMON_PROGRESS && p < GOAL),
+                  count((p) => p === GOAL),
+                )}{' '}
+                {describeTokens(color, progresses, t)}
               </p>
             );
           })}
@@ -322,13 +328,13 @@ export function LudoBoard({ view, seats, legalMoves, onMove }: BoardProps<LudoVi
             onClick={() => press(rollMove)}
             onKeyDown={ignoreRepeat}
           >
-            Lanzar
+            {t.roll}
           </Button>
           <p className={styles.hint} aria-live="polite">
             {hint}
           </p>
         </div>
-        <div className={styles.options} role="group" aria-label="Opciones de jugada">
+        <div className={styles.options} role="group" aria-label={t.options}>
           {options.map((option, index) => (
             <Button
               key={`${view.log.length}-${option.token}`}

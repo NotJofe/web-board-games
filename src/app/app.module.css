@@ -6,6 +6,10 @@
   overflow-wrap: anywhere;
 }
 
+.language {
+  margin-top: 1.5rem;
+}
+
 .stack {
   display: flex;
   flex-direction: column;

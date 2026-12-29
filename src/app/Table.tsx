@@ -18,11 +18,13 @@ import {
   type Seat,
 } from '../engine';
 import type { AnyGameModule } from '../games/registry';
+import { useLanguage } from '../i18n';
 import styles from './app.module.css';
 import { botDelay } from './botDelay';
 import { ErrorBoundary } from './ErrorBoundary';
 import { ManualText } from './ManualText';
 import { ScreenTitle } from './ScreenTitle';
+import { useTexts } from './texts';
 
 interface TableProps {
   game: AnyGameModule;
@@ -35,27 +37,33 @@ interface TableProps {
 
 export function Table(props: TableProps) {
   return (
-    <ErrorBoundary
-      fallback={
-        <div className={styles.panel} role="alert">
-          <ScreenTitle>Algo salió mal</ScreenTitle>
-          <p>No pudimos continuar esta partida por un error del juego.</p>
-          <div className={styles.row}>
-            <Button onClick={props.onRestart}>Empezar otra partida</Button>
-            <Button variant="secondary" onClick={props.onBack}>
-              Volver al catálogo
-            </Button>
-          </div>
-        </div>
-      }
-    >
+    <ErrorBoundary fallback={<MatchError {...props} />}>
       <TableContent {...props} />
     </ErrorBoundary>
   );
 }
 
+function MatchError({ onRestart, onBack }: TableProps) {
+  const t = useTexts();
+  return (
+    <div className={styles.panel} role="alert">
+      <ScreenTitle>{t.errors.title}</ScreenTitle>
+      <p>{t.errors.match}</p>
+      <div className={styles.row}>
+        <Button onClick={onRestart}>{t.errors.startAnother}</Button>
+        <Button variant="secondary" onClick={onBack}>
+          {t.backToCatalog}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 function TableContent({ game, initialMatch, onRematch, onBack }: TableProps) {
   const { entry, Board } = game;
+  const { language } = useLanguage();
+  const t = useTexts();
+  const content = game.content[language];
   /** `previous` es la partida antes de la última jugada; `null` al empezar o recargar. */
   const [{ match, previous }, setStep] = useState<{ match: Match; previous: Match | null }>({
     match: initialMatch,
@@ -159,7 +167,7 @@ function TableContent({ game, initialMatch, onRematch, onBack }: TableProps) {
   };
 
   const view = viewer === null ? null : getView(entry, match, viewer);
-  const describe = (event: object) => game.describeEvent(event, seats, viewer!);
+  const describe = (event: object) => game.describeEvent(event, seats, viewer!, language);
   // Una jugada puede escribir varias entradas: se muestran todas.
   const lastEvents =
     view && viewer !== null && previous
@@ -171,29 +179,29 @@ function TableContent({ game, initialMatch, onRematch, onBack }: TableProps) {
   return (
     <div className={styles.stack}>
       <header className={`${styles.panel} ${styles.header}`}>
-        <ScreenTitle>{game.content.name}</ScreenTitle>
+        <ScreenTitle>{content.name}</ScreenTitle>
         <p ref={turnRef} tabIndex={-1} className={styles.turn} role="status" aria-live="polite">
           {turn ? (
             <>
               <PlayerMarker seatIndex={seats.findIndex((seat) => seat.id === turn.id)} />
               <span>
-                Turno de {turn.name}
-                {turn.kind === 'bot' && ' (bot)'}
+                {t.table.turnOf(turn.name)}
+                {turn.kind === 'bot' && t.table.botSuffix}
               </span>
             </>
           ) : (
-            'Partida terminada'
+            t.table.over
           )}
         </p>
         <p className={styles.lastMove} aria-live="polite">
-          {lastEvents.length > 0 && `Última jugada: ${lastEvents.map(describe).join(' ')}`}
+          {lastEvents.length > 0 && t.table.lastMove(lastEvents.map(describe).join(' '))}
         </p>
-        <ul className={styles.players} aria-label="Jugadores">
+        <ul className={styles.players} aria-label={t.table.players}>
           {seats.map((seat, index) => (
             <li key={seat.id}>
               <PlayerMarker seatIndex={index} />
               {seat.name}
-              {seat.kind === 'bot' && ' (bot)'}
+              {seat.kind === 'bot' && t.table.botSuffix}
             </li>
           ))}
         </ul>
@@ -201,24 +209,25 @@ function TableContent({ game, initialMatch, onRematch, onBack }: TableProps) {
 
       {saveFailed && !shownResult && (
         <p className={styles.notice} role="alert">
-          No pudimos guardar la partida. Puedes seguir jugando, pero se perderá si cierras o
-          recargas la página.
+          {t.errors.notSaved}
         </p>
       )}
 
       {shownResult && <Results result={shownResult} seats={seats} />}
 
       {shownResult && needsPass && (
-        <div className={`${styles.panel} ${styles.row}`} role="group" aria-label="Tableros finales">
+        <div
+          className={`${styles.panel} ${styles.row}`}
+          role="group"
+          aria-label={t.table.finalBoards}
+        >
           {humans.map((seat) => (
             <Button
               key={seat.id}
               variant="secondary"
               onClick={() => setPeek(peek === seat.id ? null : seat.id)}
             >
-              {peek === seat.id
-                ? `Ocultar el tablero de ${seat.name}`
-                : `Ver el tablero final como ${seat.name}`}
+              {peek === seat.id ? t.table.hideBoard(seat.name) : t.table.showBoard(seat.name)}
             </Button>
           ))}
         </div>
@@ -227,20 +236,20 @@ function TableContent({ game, initialMatch, onRematch, onBack }: TableProps) {
       {passTo && (
         <section className={`${styles.panel} ${styles.center}`} aria-labelledby="pass-title">
           <h2 id="pass-title" className={styles.title}>
-            Pasa el dispositivo a {passTo.name}
+            {t.table.passTo(passTo.name)}
           </h2>
-          <p>Que nadie más mire la pantalla.</p>
-          <Button onClick={() => setHolder(passTo.id)}>Soy {passTo.name}, mostrar mi turno</Button>
+          <p>{t.table.keepSecret}</p>
+          <Button onClick={() => setHolder(passTo.id)}>{t.table.confirmTurn(passTo.name)}</Button>
         </section>
       )}
 
       {screen === 'wait' && (
-        <p className={`${styles.panel} ${styles.center}`}>{next?.name} está jugando…</p>
+        <p className={`${styles.panel} ${styles.center}`}>{next && t.table.playing(next.name)}</p>
       )}
 
       {view && viewer !== null && (
         <>
-          <section className={`${styles.panel} ${styles.board}`} aria-label="Tablero">
+          <section className={`${styles.panel} ${styles.board}`} aria-label={t.table.board}>
             <Board
               key={hasHiddenInfo ? viewer : 'shared'}
               view={view}
@@ -252,10 +261,10 @@ function TableContent({ game, initialMatch, onRematch, onBack }: TableProps) {
           </section>
           <section className={styles.quiet} aria-labelledby="summary-title">
             <h2 id="summary-title" className={styles.subtitle}>
-              Desde el último turno de {viewerName}
+              {t.table.sinceLastTurn(viewerName ?? '')}
             </h2>
             {unseen.length === 0 ? (
-              <p>Todavía no hay novedades.</p>
+              <p>{t.table.nothingNew}</p>
             ) : (
               <ol className={styles.events}>
                 {unseen.map((event, index) => (
@@ -269,22 +278,23 @@ function TableContent({ game, initialMatch, onRematch, onBack }: TableProps) {
 
       <div className={styles.row}>
         {shownResult && (
-          <Button onClick={() => onRematch(seats)}>Revancha</Button>
+          <Button onClick={() => onRematch(seats)}>{t.table.rematch}</Button>
         )}
         <Button variant="secondary" onClick={onBack}>
-          Volver al catálogo
+          {t.backToCatalog}
         </Button>
       </div>
 
       <details className={`${styles.quiet} ${styles.manual}`}>
-        <summary>Cómo se juega</summary>
-        <ManualText content={game.content} />
+        <summary>{t.howToPlay}</summary>
+        <ManualText content={content} />
       </details>
     </div>
   );
 }
 
 function Results({ result, seats }: { result: GameResult; seats: readonly Seat[] }) {
+  const t = useTexts();
   const names = seats.filter((seat) => result.winners.includes(seat.id)).map((seat) => seat.name);
   const { scores } = result;
   return (
@@ -293,21 +303,19 @@ function Results({ result, seats }: { result: GameResult; seats: readonly Seat[]
       aria-labelledby="result-title"
     >
       <h2 id="result-title" className={styles.title}>
-        {names.length > 1
-          ? `Empate entre ${new Intl.ListFormat('es').format(names)}`
-          : `Ganó ${names[0]}`}
+        {t.table.won(names)}
       </h2>
       {scores && (
-        <ul className={`${styles.players} ${styles.row}`} aria-label="Puntajes">
+        <ul className={`${styles.players} ${styles.row}`} aria-label={t.table.scores}>
           {seats.map((seat, index) => (
             <li key={seat.id}>
               <PlayerMarker seatIndex={index} />
-              {seat.name}: {scores[seat.id]} puntos
+              {t.table.score(seat.name, scores[seat.id]!)}
             </li>
           ))}
         </ul>
       )}
-      <p>La partida terminó, así que ya no queda guardada.</p>
+      <p>{t.table.notKept}</p>
     </section>
   );
 }

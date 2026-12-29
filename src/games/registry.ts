@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { BaseView, GameEntry, PlayerId, Seat, Serializable } from '../engine';
+import type { Language, Localized } from '../i18n';
 import { laddersGame } from './escaleras';
 import type { LaddersMove, LaddersState, LaddersView } from './escaleras';
 import { laddersBot } from './escaleras/bot';
@@ -11,7 +12,7 @@ import { ludoEasyBot, ludoNormalBot } from './ludo/bot';
 import { describeLudoEvent, ludoContent } from './ludo/content';
 import { LudoBoard } from './ludo/ui/LudoBoard';
 
-/** Textos comunes a todos los juegos. Los escribe cada `content.ts`. */
+/** Textos comunes a todos los juegos, en un idioma. Los escribe cada `content.ts`. */
 export interface GameContent {
   name: string;
   /** Una frase para el catálogo. */
@@ -43,15 +44,20 @@ export interface GameModule<
   View extends BaseView & Serializable<View>,
 > {
   entry: GameEntry<State, Move, View>;
-  content: GameContent;
+  content: Localized<GameContent>;
   Board(props: BoardProps<View, Move>): ReactNode;
   /** Pausa antes de cada jugada de un bot, en ms. Si falta, la de la mesa. */
   botPauseMs?: number;
   /**
-   * Oración completa en español, con punto final, para una entrada de `log` tal como la
+   * Oración completa en `language`, con punto final, para una entrada de `log` tal como la
    * ve `viewer`. La mesa une varias seguidas.
    */
-  describeEvent(event: LogEntry<View>, seats: readonly Seat[], viewer: PlayerId): string;
+  describeEvent(
+    event: LogEntry<View>,
+    seats: readonly Seat[],
+    viewer: PlayerId,
+    language: Language,
+  ): string;
 }
 
 export type AnyGameModule = GameModule<object, object, BaseView>;
@@ -60,7 +66,8 @@ const ladders: GameModule<LaddersState, LaddersMove, LaddersView> = {
   entry: { definition: laddersGame, bots: { normal: laddersBot } },
   content: laddersContent,
   Board: LaddersBoard,
-  describeEvent: describeLaddersEvent,
+  describeEvent: (event, seats, _viewer, language) =>
+    describeLaddersEvent(event, seats, language),
 };
 
 const ludo: GameModule<LudoState, LudoMove, LudoView> = {
@@ -69,7 +76,7 @@ const ludo: GameModule<LudoState, LudoMove, LudoView> = {
   Board: LudoBoard,
   // Cada turno son dos jugadas (lanzar y mover); en 800 ms cabe la animación más larga.
   botPauseMs: 800,
-  describeEvent: describeLudoEvent,
+  describeEvent: (event, seats, _viewer, language) => describeLudoEvent(event, seats, language),
 };
 
 /** Juegos disponibles, en el orden del catálogo. */

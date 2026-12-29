@@ -61,7 +61,7 @@ describe('"Última jugada"', () => {
       const fresh = cardsGame
         .viewFor(cardState(probe), viewer)
         .log.slice(from)
-        .map((event) => module.describeEvent(event, match, viewer as PlayerId));
+        .map((event) => module.describeEvent(event, match, viewer as PlayerId, 'es'));
       expect(lastMoveLine(), `paso ${i}`).toBe(`Última jugada: ${fresh.join(' ')}`);
       if (fresh.length > 1) doubles++;
     }

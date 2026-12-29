@@ -4,6 +4,7 @@ import { StrictMode } from 'react';
 import { expect, vi } from 'vitest';
 import type { BoardProps, GameContent, AnyGameModule } from '../../games/registry';
 import type { Seat } from '../../engine';
+import type { Language, Localized } from '../../i18n';
 import { cards, type CardLog, type CardState } from '../../engine/__tests__/toyCards';
 import { race, raceGame, type RaceLog, type RaceState } from '../../engine/__tests__/toyRace';
 import { App } from '../App';
@@ -42,11 +43,19 @@ const newProbe = (): Probe => ({
   breakDescribe: false,
 });
 
-const content = (name: string): GameContent => ({
-  name,
-  description: `Descripción de ${name}`,
-  goal: `Objetivo de ${name}`,
-  manual: [{ title: `Sección de ${name}`, paragraphs: [`Párrafo de ${name}`] }],
+const content = (name: string): Localized<GameContent> => ({
+  es: {
+    name,
+    description: `Descripción de ${name}`,
+    goal: `Objetivo de ${name}`,
+    manual: [{ title: `Sección de ${name}`, paragraphs: [`Párrafo de ${name}`] }],
+  },
+  en: {
+    name: `${name} (en)`,
+    description: `Description of ${name}`,
+    goal: `Goal of ${name}`,
+    manual: [{ title: `Section of ${name}`, paragraphs: [`Paragraph of ${name}`] }],
+  },
 });
 
 const nameOf = (seats: readonly Seat[], id: string) => seats.find((s) => s.id === id)?.name ?? id;
@@ -88,9 +97,9 @@ function spied(module: AnyGameModule, probe: Probe): AnyGameModule {
       probe.props.push(props as unknown as BoardProps<never, never>);
       return module.Board(props);
     },
-    describeEvent(event, seats, viewer) {
+    describeEvent(event, seats, viewer, language) {
       if (probe.breakDescribe) throw new Error('describeEvent roto');
-      return module.describeEvent(event, seats, viewer);
+      return module.describeEvent(event, seats, viewer, language);
     },
   };
 }
@@ -131,9 +140,10 @@ export function raceModule(
     },
     content: content('Carrera de prueba'),
     Board: ToyBoard,
-    describeEvent(event: object, seats: readonly Seat[]) {
+    describeEvent(event: object, seats: readonly Seat[], _viewer: string, language: Language) {
       const e = event as RaceLog;
-      return `${nameOf(seats, e.player)} avanzó ${e.steps}.`;
+      const verb = language === 'en' ? 'advanced' : 'avanzó';
+      return `${nameOf(seats, e.player)} ${verb} ${e.steps}.`;
     },
   };
   return { module: spied(module, probe), probe };
@@ -144,17 +154,20 @@ export function cardsModule(probe = newProbe()) {
     entry: cards,
     content: content('Cartas de prueba'),
     Board: ToyBoard,
-    describeEvent(event: object, seats: readonly Seat[]) {
+    describeEvent(event: object, seats: readonly Seat[], _viewer: string, language: Language) {
       const e = event as CardLog;
+      const en = language === 'en';
       if (e.type === 'revealed') {
-        return `Revelado ${Object.entries(e.choices)
+        return `${en ? 'Revealed' : 'Revelado'} ${Object.entries(e.choices)
           .map(([id, card]) => `${nameOf(seats, id)}=${card}`)
           .join(' ')}.`;
       }
       if (e.type === 'dealt') {
-        return `${nameOf(seats, e.player)} recibió ${e.cards?.map((c) => `CARTA[${c}]`).join(' ') ?? 'cartas'}.`;
+        const dealt = e.cards?.map((c) => `CARTA[${c}]`).join(' ') ?? (en ? 'cards' : 'cartas');
+        return `${nameOf(seats, e.player)} ${en ? 'received' : 'recibió'} ${dealt}.`;
       }
-      return `${nameOf(seats, e.player)} eligió ${e.card === null ? 'una carta' : `CARTA[${e.card}]`}.`;
+      const chosen = e.card === null ? (en ? 'a card' : 'una carta') : `CARTA[${e.card}]`;
+      return `${nameOf(seats, e.player)} ${en ? 'chose' : 'eligió'} ${chosen}.`;
     },
   };
   return { module: spied(module, probe), probe };

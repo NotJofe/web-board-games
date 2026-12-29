@@ -3,8 +3,10 @@ import { Button } from '../components/Button';
 import { PlayerMarker } from '../components/PlayerMarker';
 import { findSeatsProblem, loadMatch, type BotLevel, type Seat } from '../engine';
 import type { AnyGameModule } from '../games/registry';
+import { useLanguage } from '../i18n';
 import styles from './app.module.css';
 import { ScreenTitle } from './ScreenTitle';
+import { useTexts } from './texts';
 
 interface Row {
   kind: Seat['kind'];
@@ -20,6 +22,8 @@ interface SetupProps {
 }
 
 export function Setup({ game, onStart, onBack }: SetupProps) {
+  const { language } = useLanguage();
+  const t = useTexts();
   const { minPlayers, maxPlayers } = game.entry.definition;
   const [count, setCount] = useState(minPlayers);
   const [rows, setRows] = useState<Row[]>(() =>
@@ -30,18 +34,16 @@ export function Setup({ game, onStart, onBack }: SetupProps) {
     })),
   );
   const [hasSaved] = useState(() => loadMatch(game.entry) !== null);
-  const [startProblem, setStartProblem] = useState<string | null>(null);
+  const [startProblem, setStartProblem] = useState(false);
 
   const players = rows.slice(0, count).map((row, index) => ({
     ...row,
-    shownName: row.name ?? `${row.kind === 'human' ? 'Jugador' : 'Bot'} ${index + 1}`,
+    shownName: row.name ?? t.setup.defaultName(row.kind, index + 1),
   }));
   const keys = players.map((player) => player.shownName.trim().toLocaleLowerCase('es'));
   const nameProblems = keys.map((key, index) => {
-    if (key === '') return `Escribe un nombre para el puesto ${index + 1}.`;
-    if (keys.indexOf(key) !== keys.lastIndexOf(key)) {
-      return `El nombre del puesto ${index + 1} está repetido.`;
-    }
+    if (key === '') return t.setup.missingName(index + 1);
+    if (keys.indexOf(key) !== keys.lastIndexOf(key)) return t.setup.repeatedName(index + 1);
     return null;
   });
   const noHumans = players.every((player) => player.kind === 'bot');
@@ -59,25 +61,23 @@ export function Setup({ game, onStart, onBack }: SetupProps) {
         ? { ...base, kind: 'human' }
         : { ...base, kind: 'bot', level: game.entry.bots.easy ? player.level : 'normal' };
     });
-    const problem = findSeatsProblem(game.entry, seats);
-    if (problem) setStartProblem(problem);
+    // El motivo que da el motor es interno y solo está en español.
+    if (findSeatsProblem(game.entry, seats)) setStartProblem(true);
     else onStart(seats);
   };
 
   return (
     <form className={styles.panel} onSubmit={submit} noValidate>
-      <ScreenTitle>Nueva partida: {game.content.name}</ScreenTitle>
+      <ScreenTitle>{t.setup.title(game.content[language].name)}</ScreenTitle>
       {hasSaved && (
-        <p className={styles.notice}>
-          Ya hay una partida guardada de este juego. Si empiezas otra, se reemplazará.
-        </p>
+        <p className={styles.notice}>{t.setup.replaces}</p>
       )}
 
       {minPlayers === maxPlayers ? (
-        <p>Este juego es para {minPlayers} jugadores.</p>
+        <p>{t.setup.fixedPlayers(minPlayers)}</p>
       ) : (
         <fieldset className={styles.fieldset}>
-          <legend>Número de jugadores</legend>
+          <legend>{t.setup.playerCount}</legend>
           <div className={styles.row}>
             {Array.from({ length: maxPlayers - minPlayers + 1 }, (_, i) => minPlayers + i).map(
               (option) => (
@@ -100,11 +100,11 @@ export function Setup({ game, onStart, onBack }: SetupProps) {
         <fieldset key={index} className={styles.fieldset}>
           <legend>
             <PlayerMarker seatIndex={index} />
-            Puesto {index + 1}
+            {t.setup.seat(index + 1)}
           </legend>
           <div className={styles.row}>
             <label className={styles.field}>
-              Nombre
+              {t.setup.name}
               <input
                 type="text"
                 value={player.shownName}
@@ -124,21 +124,21 @@ export function Setup({ game, onStart, onBack }: SetupProps) {
                     checked={player.kind === kind}
                     onChange={() => update(index, { kind })}
                   />
-                  {kind === 'human' ? 'Persona' : 'Bot'}
+                  {kind === 'human' ? t.setup.human : t.bot}
                 </label>
               ))}
             </div>
             {player.kind === 'bot' && game.entry.bots.easy && (
               <label className={styles.field}>
-                Dificultad
+                {t.setup.level}
                 <select
                   value={player.level}
                   onChange={(event) =>
                     update(index, { level: event.target.value === 'easy' ? 'easy' : 'normal' })
                   }
                 >
-                  <option value="easy">Fácil</option>
-                  <option value="normal">Normal</option>
+                  <option value="easy">{t.setup.easy}</option>
+                  <option value="normal">{t.setup.normal}</option>
                 </select>
               </label>
             )}
@@ -153,21 +153,21 @@ export function Setup({ game, onStart, onBack }: SetupProps) {
 
       {noHumans && (
         <p className={styles.error} role="alert">
-          Al menos un puesto debe ser de una persona.
+          {t.setup.noHumans}
         </p>
       )}
       {startProblem && (
         <p className={styles.error} role="alert">
-          {startProblem}
+          {t.setup.invalidSeats}
         </p>
       )}
 
       <div className={styles.row}>
         <Button type="submit" disabled={invalid}>
-          Empezar partida
+          {t.setup.start}
         </Button>
         <Button variant="secondary" onClick={onBack}>
-          Volver al catálogo
+          {t.backToCatalog}
         </Button>
       </div>
     </form>

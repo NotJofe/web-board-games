@@ -41,7 +41,10 @@ describe('catálogo', () => {
     render(appOf([]));
     expect(heading('Juegos de mesa')).not.toBeNull();
     expect(screen.queryAllByRole('article')).toHaveLength(0);
-    expect(screen.queryAllByRole('button')).toHaveLength(0);
+    // Sin juegos, los únicos botones son los dos de idioma.
+    const languages = within(screen.getByRole('group', { name: 'Idioma' })).getAllByRole('button');
+    expect(languages.map((button) => button.getAttribute('lang'))).toEqual(['es', 'en']);
+    expect(screen.queryAllByRole('button')).toEqual(languages);
   });
 
   it('con juegos: un artículo por juego, en orden y sin "Continuar partida"', () => {

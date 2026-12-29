@@ -68,15 +68,15 @@ describe('portada', () => {
   it('"Próximamente" lista todos los anunciados, sin artículos ni controles', () => {
     render(appOf(games()));
     expect(within(soon()).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(
-      UPCOMING.map((next) => next.name),
+      UPCOMING.map((next) => next.name.es),
     );
-    for (const next of UPCOMING) expect(within(soon()).getByText(next.description)).toBeTruthy();
+    for (const next of UPCOMING) expect(within(soon()).getByText(next.description.es)).toBeTruthy();
     expect(within(soon()).queryAllByRole('article')).toHaveLength(0);
     expect(within(soon()).queryAllByRole('button')).toHaveLength(0);
     expect(within(soon()).queryAllByRole('link')).toHaveLength(0);
   });
 
-  it.each(UPCOMING.map((next) => [next.id, next.name]))(
+  it.each(UPCOMING.map((next) => [next.id, next.name.es]))(
     'el juego registrado "%s" deja de anunciarse',
     (id, name) => {
       render(appOf([withId(id)]));

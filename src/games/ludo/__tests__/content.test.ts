@@ -68,11 +68,11 @@ describe('describeLudoEvent (R36)', () => {
 });
 
 describe('manual', () => {
-  const text = JSON.stringify(ludoContent);
+  const text = JSON.stringify(ludoContent.es);
 
   it('R23, R25, R13: coincide con las constantes (3 de 4 fichas, sale con 6)', () => {
     expect([TOKENS_TO_WIN, TOKENS_PER_PLAYER, SIX]).toEqual([3, 4, 6]);
-    expect(ludoContent.goal).toContain(`${TOKENS_TO_WIN} de tus ${TOKENS_PER_PLAYER} fichas`);
+    expect(ludoContent.es.goal).toContain(`${TOKENS_TO_WIN} de tus ${TOKENS_PER_PLAYER} fichas`);
     expect(text).toContain(`${TOKENS_TO_WIN} de sus ${TOKENS_PER_PLAYER} fichas`);
     expect(text).toContain(`sale de casa solo con un ${SIX}`);
     expect(text).toContain(`dado de ${SIX} caras`);

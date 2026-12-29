@@ -20,7 +20,7 @@ const events: [string, LaddersEvent, (string | RegExp)[]][] = [
 ];
 
 it('el manual llama "Salida" al punto de partida, no "casilla 0" (R2)', () => {
-  const text = JSON.stringify(laddersContent);
+  const text = JSON.stringify(laddersContent.es);
   expect(text).toContain('Salida');
   expect(text).not.toMatch(/casilla 0\b/i);
 });
