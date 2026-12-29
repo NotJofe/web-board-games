@@ -1,7 +1,6 @@
-/** Pausa antes de cada turno de bot, para poder seguirlo. */
+import { prefersReducedMotion } from '../components/reducedMotion';
+
+/** Pausa antes de cada turno de bot (y del resultado), para poder seguirlo. */
 export function botDelay(): number {
-  const reduced =
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  return reduced ? 500 : 1100;
+  return prefersReducedMotion() ? 500 : 1100;
 }

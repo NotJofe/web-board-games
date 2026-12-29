@@ -26,6 +26,10 @@ export interface Probe {
   breakDescribe: boolean;
 }
 
+/** Reglas y estado de la última partida creada o jugada con los módulos de prueba. */
+let latest: { result(state: object): unknown; state: object } | null = null;
+export const gameOver = () => latest !== null && latest.result(latest.state) !== null;
+
 const newProbe = (): Probe => ({
   state: null,
   applied: [],
@@ -65,12 +69,14 @@ function spied(module: AnyGameModule, probe: Probe): AnyGameModule {
           if (probe.breakSetup) throw new Error('setup roto');
           const state = definition.setup(players, seed);
           probe.state = state;
+          latest = { result: (s) => definition.result(s), state };
           return state;
         },
         applyMove(state, player, move) {
           if (probe.breakApply) throw new Error('applyMove roto');
           const next = definition.applyMove(state, player, move);
           probe.state = next;
+          latest = { result: (s) => definition.result(s), state: next };
           probe.applied.push({ player, move });
           return next;
         },
@@ -233,12 +239,24 @@ export function startGame(seats: SeatSetup[]) {
   click('Empezar partida');
 }
 
-/** Un paso de partida: confirmar el relevo, jugar el primer control o esperar al bot. */
-export function step(pick: (buttons: HTMLElement[]) => HTMLElement = (b) => b[0]!) {
+/** Una acción: confirmar el relevo, jugar el primer control o esperar al bot. */
+export function actOnce(pick: (buttons: HTMLElement[]) => HTMLElement = (b) => b[0]!) {
   const pass = passButton();
   if (pass) fireEvent.click(pass);
   else if (moveButtons().length > 0) fireEvent.click(pick(moveButtons()));
   else tick();
+}
+
+/**
+ * Una acción y, si con ella terminó la partida con el tablero a la vista, la pausa antes del
+ * resultado (table-ending.test.tsx la comprueba al detalle). No aplica ninguna jugada más.
+ */
+export function step(pick?: (buttons: HTMLElement[]) => HTMLElement) {
+  actOnce(pick);
+  if (gameOver() && !finished()) {
+    tick();
+    expect(finished(), 'el resultado no apareció tras la pausa').toBe(true);
+  }
 }
 
 export function playToEnd(afterStep: () => void = () => {}, limit = 300) {

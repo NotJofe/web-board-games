@@ -204,3 +204,35 @@
   outline: 2px dashed var(--color-wood);
   box-shadow: none;
 }
+
+/* Celular: encabezado compacto para que tablero y controles quepan juntos. */
+@media (max-width: 30rem) {
+  .stack > header.panel {
+    padding: 0.5rem 0.75rem;
+  }
+
+  header .title {
+    font-size: 1.25rem;
+    margin-bottom: 0.25rem;
+  }
+
+  header .turn {
+    font-size: 1.1rem;
+  }
+
+  header .lastMove,
+  header .players {
+    font-size: 0.875rem;
+    line-height: 1.35;
+  }
+
+  /* Alto reservado para que el tablero no salte entre jugadas. */
+  header .lastMove {
+    min-height: 4.05em;
+    margin: 0.25rem 0;
+  }
+
+  .stack > .board {
+    padding: 0.5rem;
+  }
+}

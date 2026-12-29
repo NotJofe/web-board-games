@@ -1,0 +1,156 @@
+.layout {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+}
+
+/* El alto disponible limita el tamaño para ver el tablero entero en pantallas bajas. */
+.boardBox {
+  width: min(100%, 34rem, max(18rem, 100svh - 17rem));
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 2px solid var(--color-wood);
+  border-radius: 4px;
+}
+
+.even {
+  fill: #fffaf0;
+}
+
+.odd {
+  fill: #ecdcb8;
+}
+
+.goal {
+  fill: var(--color-focus);
+}
+
+.start {
+  fill: var(--color-paper-shade);
+  stroke: var(--color-wood);
+  stroke-width: 4;
+}
+
+.startLabel {
+  fill: var(--color-ink);
+  font-size: 46px;
+  font-weight: 700;
+  dominant-baseline: central;
+}
+
+.number {
+  fill: var(--color-ink);
+  stroke: #fffaf0;
+  stroke-width: 8;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  font-size: 38px;
+  font-weight: 700;
+}
+
+.ladder {
+  fill: none;
+  stroke-linecap: round;
+  opacity: 0.92;
+}
+
+.ladderEdge {
+  stroke: #4a2a0e;
+  stroke-width: 14;
+}
+
+.ladderWood {
+  stroke: #e0a14c;
+  stroke-width: 7;
+}
+
+.snake {
+  opacity: 0.88;
+}
+
+.snakeBody {
+  fill: #3f8f5a;
+  stroke: #143d24;
+  stroke-width: 4;
+  stroke-linejoin: round;
+}
+
+.snakeSpots {
+  fill: none;
+  stroke: #f4e27a;
+  stroke-width: 10;
+  stroke-linecap: round;
+  stroke-dasharray: 2 30;
+}
+
+.tongue {
+  fill: none;
+  stroke: #b3261e;
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+
+.eye {
+  fill: #fff;
+}
+
+.pupil {
+  fill: #000;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  width: 100%;
+}
+
+.roll {
+  min-width: 9rem;
+  min-height: 3.5rem;
+  font-size: 1.25rem;
+  touch-action: manipulation;
+}
+
+.hint {
+  width: 100%;
+  margin: 0;
+  text-align: center;
+  color: var(--color-ink-soft);
+}
+
+@media (max-width: 30rem) {
+  .hint {
+    font-size: 0.875rem;
+  }
+}
+
+/* Con sitio de sobra, los controles van al lado del tablero. */
+@media (min-width: 52rem) {
+  .layout {
+    flex-wrap: nowrap;
+  }
+
+  .controls {
+    flex-direction: column;
+    width: 13rem;
+    flex: none;
+  }
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

@@ -1,0 +1,31 @@
+.die {
+  width: 3.5rem;
+  height: 3.5rem;
+  flex: none;
+}
+
+.face {
+  fill: #fffdf8;
+  stroke: var(--color-wood);
+  stroke-width: 3;
+}
+
+.pip {
+  fill: var(--color-ink);
+}
+
+.blank {
+  stroke: var(--color-ink-soft);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.rolling {
+  animation: roll 220ms ease-out;
+}
+
+@keyframes roll {
+  from {
+    transform: rotate(-200deg) scale(0.7);
+  }
+}

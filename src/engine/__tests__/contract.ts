@@ -22,9 +22,12 @@
 //
 // Si el juego tiene información oculta, `alterHidden` es obligatorio. La muestra fija tiene
 // como mínimo una partida.
+//
+// Coste: las partidas largas tienen un `log` largo. Para no serializarlo en cada paso, todo se
+// compara con `sameJson`; lo que ya se congeló en profundidad no se vuelve a recorrer (no
+// puede haber cambiado), y del `log` de cada vista solo se copian las entradas nuevas.
 import { describe, expect, it } from 'vitest';
 import { createRandom, nextNumber } from '../index';
-import { canonical } from './helpers';
 import type { AnyGameEntry, BaseView, GameResult, PlayerId } from '../index';
 
 export interface ContractOptions<State extends object = object> {
@@ -34,6 +37,11 @@ export interface ContractOptions<State extends object = object> {
   maxMoves?: number;
   /** Cuántas partidas (semillas 0 a N-1) reciben las comprobaciones caras. Mínimo 1. */
   deepGames?: number;
+  /**
+   * Números de jugadores que prueba `testGameContract` (todos por defecto). Sirve para
+   * repartirlos entre archivos; entre todos deben cubrir el rango completo.
+   */
+  counts?: number[];
   /** Límite de tiempo de cada prueba, en milisegundos. */
   timeout?: number;
   /**
@@ -64,33 +72,107 @@ function check(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message);
 }
 
-/** Lanza si algo no sobrevive a JSON. Un campo con `undefined` equivale a no tenerlo. */
-export function checkJsonSafe(value: unknown, path = 'estado'): void {
-  if (value === null || typeof value === 'string' || typeof value === 'boolean') return;
-  if (typeof value === 'number') {
-    check(Number.isFinite(value), `${path} es ${value}: JSON lo convierte en null`);
-  } else if (Array.isArray(value)) {
-    for (let i = 0; i < value.length; i++) checkJsonSafe(value[i], `${path}[${i}]`);
-  } else {
-    check(typeof value === 'object', `${path} es ${typeof value}: no se puede guardar en JSON`);
-    const prototype: unknown = Object.getPrototypeOf(value);
-    check(prototype === Object.prototype || prototype === null, `${path} no es un objeto simple`);
-    for (const [key, child] of Object.entries(value)) {
-      if (child !== undefined) checkJsonSafe(child, `${path}.${key}`);
-    }
-  }
-}
-
 const frozen = new WeakSet<object>();
+/** Objetos congelados que ya se comprobó que sobreviven a JSON. */
+const jsonSafe = new WeakSet<object>();
+/** De los anteriores, los que tienen algún campo `rng` dentro. */
+const withRng = new WeakSet<object>();
 
-/** Como `deepFreeze`, pero no vuelve a recorrer lo que ya congeló. */
+/**
+ * Como `deepFreeze`, pero no vuelve a recorrer lo que ya congeló. No se fía de
+ * `Object.isFrozen`: un juego puede congelar solo la superficie.
+ */
 function freeze<T>(value: T): T {
   if (typeof value !== 'object' || value === null || frozen.has(value)) return value;
   frozen.add(value);
   // Map y Set no se pueden congelar así; `checkJsonSafe` los rechaza.
-  Object.values(value).forEach(freeze);
+  for (const key in value) freeze(value[key]);
   Object.freeze(value);
   return value;
+}
+
+/**
+ * Lanza si algo no sobrevive a JSON. Un campo con `undefined` equivale a no tenerlo.
+ * Devuelve `true` si hay algún campo llamado `rng`, para no recorrer la vista dos veces.
+ */
+export function checkJsonSafe(value: unknown, path = 'estado'): boolean {
+  if (value === null || typeof value === 'string' || typeof value === 'boolean') return false;
+  if (typeof value === 'number') {
+    check(Number.isFinite(value), `${path} es ${value}: JSON lo convierte en null`);
+    return false;
+  }
+  check(typeof value === 'object', `${path} es ${typeof value}: no se puede guardar en JSON`);
+  if (jsonSafe.has(value)) return withRng.has(value);
+  let rng = false;
+  if (Array.isArray(value)) {
+    for (let i = 0; i < value.length; i++) {
+      const child: unknown = value[i];
+      if (typeof child === 'string' || typeof child === 'boolean') continue;
+      if (typeof child === 'number' && Number.isFinite(child)) continue;
+      if (checkJsonSafe(child, `${path}[${i}]`)) rng = true;
+    }
+  } else {
+    const prototype: unknown = Object.getPrototypeOf(value);
+    check(prototype === Object.prototype || prototype === null, `${path} no es un objeto simple`);
+    for (const key in value) {
+      const child = (value as Record<string, unknown>)[key];
+      if (key === 'rng') rng = true;
+      // La ruta solo se compone para los objetos y los números no válidos: es lo que puede fallar.
+      if (child === undefined || typeof child === 'string' || typeof child === 'boolean') continue;
+      if (typeof child === 'number' && Number.isFinite(child)) continue;
+      if (checkJsonSafe(child, `${path}.${key}`)) rng = true;
+    }
+  }
+  if (frozen.has(value)) {
+    jsonSafe.add(value);
+    if (rng) withRng.add(value);
+  }
+  return rng;
+}
+
+/** Lo que JSON escribiría en lugar del valor, sin entrar en él. */
+function asJson(value: unknown): unknown {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+  if (typeof value === 'object' && value !== null) {
+    const { toJSON } = value as { toJSON?: unknown };
+    if (typeof toJSON === 'function') return toJSON.call(value) as unknown;
+  }
+  return value;
+}
+
+const omitted = (value: unknown) => value === undefined || typeof value === 'function';
+
+/**
+ * Igual que comparar `canonical(a) === canonical(b)` (mismo JSON, sin importar el orden de
+ * las claves), pero sin serializar y parando en la primera diferencia.
+ */
+export function sameJson(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  const x = asJson(a);
+  const y = asJson(b);
+  if (x === y) return true;
+  if (typeof x !== 'object' || typeof y !== 'object' || x === null || y === null) return false;
+  if (Array.isArray(x) || Array.isArray(y)) {
+    if (!Array.isArray(x) || !Array.isArray(y) || x.length !== y.length) return false;
+    for (let i = 0; i < x.length; i++) {
+      const left: unknown = x[i];
+      const right: unknown = y[i];
+      if (!sameJson(omitted(left) ? null : left, omitted(right) ? null : right)) return false;
+    }
+    return true;
+  }
+  const left = x as Record<string, unknown>;
+  const right = y as Record<string, unknown>;
+  let fields = 0;
+  for (const key in left) {
+    if (omitted(left[key])) continue;
+    fields++;
+    if (!Object.hasOwn(right, key) || omitted(right[key]) || !sameJson(left[key], right[key])) {
+      return false;
+    }
+  }
+  for (const key in right) if (!omitted(right[key])) fields--;
+  return fields === 0;
 }
 
 const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
@@ -101,11 +183,12 @@ function reorderKeys(value: unknown): unknown {
   return Object.fromEntries(Object.entries(value).reverse().map(([k, v]) => [k, reorderKeys(v)]));
 }
 
-function findKey(value: unknown, key: string, path = 'vista'): string | null {
+/** Ruta del primer campo `rng`, para el mensaje de error. */
+function findRng(value: unknown, path = 'vista'): string | null {
   if (typeof value !== 'object' || value === null) return null;
   for (const [name, child] of Object.entries(value)) {
-    if (name === key) return `${path}.${name}`;
-    const found = findKey(child, key, `${path}.${name}`);
+    if (name === 'rng') return `${path}.${name}`;
+    const found = findRng(child, `${path}.${name}`);
     if (found) return found;
   }
   return null;
@@ -168,7 +251,7 @@ export function checkResult(result: GameResult, players: readonly PlayerId[]): v
   for (const winner of winners) check(players.includes(winner), `ganador desconocido: ${winner}`);
   if (scores) {
     check(
-      canonical(Object.keys(scores).sort()) === canonical([...players].sort()),
+      sameJson(Object.keys(scores).sort(), [...players].sort()),
       `scores no trae exactamente a todos: [${Object.keys(scores).join()}]`,
     );
     for (const [player, score] of Object.entries(scores)) {
@@ -182,44 +265,48 @@ export function checkViews(
   entry: AnyGameEntry,
   state: object,
   players: readonly PlayerId[],
-  seenLogs: Map<PlayerId, string[]>,
+  seenLogs: Map<PlayerId, readonly object[]>,
   alterHidden?: ContractOptions['alterHidden'],
 ): number {
   const game = entry.definition;
   let altered = 0;
-  let shared: string | undefined;
+  let shared: BaseView | undefined;
   for (const player of players) {
     const view: BaseView = game.viewFor(state, player);
-    checkJsonSafe(view, `vista de ${player}`);
-    const leak = findKey(view, 'rng');
-    check(!leak, `la vista de ${player} contiene rng en ${leak}`);
-    const text = canonical(view);
-    const legal = canonical(game.legalMoves(state, player));
+    if (checkJsonSafe(view, `vista de ${player}`)) {
+      check(false, `la vista de ${player} contiene rng en ${findRng(view)}`);
+    }
+    const legal = game.legalMoves(state, player);
 
     if (!game.hasHiddenInfo) {
-      shared ??= text;
-      check(text === shared, `hasHiddenInfo es false, pero la vista de ${player} difiere de la primera`);
+      shared ??= view;
+      check(sameJson(view, shared), `hasHiddenInfo es false, pero la vista de ${player} difiere de la primera`);
     }
 
     check(Array.isArray(view.log), `la vista de ${player} no tiene log`);
-    const log = view.log.map(canonical);
+    const { log } = view;
     const before = seenLogs.get(player) ?? [];
     check(log.length >= before.length, `el log de ${player} encogió de ${before.length} a ${log.length}`);
     before.forEach((old, i) => {
-      check(log[i] === old, `el log de ${player} cambió la entrada ${i}: ${old} -> ${log[i]}`);
+      if (sameJson(log[i], old)) return;
+      check(false, `el log de ${player} cambió la entrada ${i}: ${JSON.stringify(old)} -> ${JSON.stringify(log[i])}`);
     });
-    seenLogs.set(player, log);
+    // Copia propia de cada entrada nueva: si el juego la cambia después, incluso
+    // reutilizando el mismo objeto, se nota.
+    const snapshot = before as object[];
+    for (let i = before.length; i < log.length; i++) snapshot.push(copy(log[i] as object));
+    seenLogs.set(player, snapshot);
 
     const unchanged = (other: object, what: string) => {
-      check(canonical(game.viewFor(freeze(other), player)) === text, `la vista de ${player} depende de ${what}`);
-      check(canonical(game.legalMoves(other, player)) === legal, `las jugadas de ${player} dependen de ${what}`);
+      check(sameJson(game.viewFor(freeze(other), player), view), `la vista de ${player} depende de ${what}`);
+      check(sameJson(game.legalMoves(other, player), legal), `las jugadas de ${player} dependen de ${what}`);
     };
     if ('rng' in state && typeof state.rng === 'number') {
       for (const delta of [1, 987_654_321]) unchanged({ ...state, rng: (state.rng + delta) >>> 0 }, 'rng');
     }
     if (alterHidden) {
       const other = alterHidden(copy(state), player);
-      if (canonical(other) !== canonical(state)) altered++;
+      if (!sameJson(other, state)) altered++;
       unchanged(other, 'datos ocultos (alterHidden)');
     }
   }
@@ -240,13 +327,12 @@ function checkRejections(
 
   for (const player of [...players, 'intruso']) {
     const own = legal.get(player) ?? [];
-    const allowed = new Set(own.map(canonical));
     // A quien no está activo se le prueban además jugadas válidas de otros.
     const attempts = own.length
       ? [...forgeries(own[0] as object), ...stale, ...sample]
       : [...sample, ...stale, {}];
     for (const move of attempts) {
-      if (allowed.has(canonical(move))) continue;
+      if (own.some((option) => sameJson(option, move))) continue;
       check(
         throws(() => game.applyMove(state, player, freeze(copy(move) as object))),
         `applyMove aceptó una jugada no válida de ${player}: ${JSON.stringify(move)}`,
@@ -306,12 +392,13 @@ export function playContractGame<State extends object = object>(
   try {
     let state = freeze(game.setup(freeze([...players]), seed));
     check(
-      canonical(game.setup([...players], seed)) === canonical(state),
+      sameJson(game.setup([...players], seed), state),
       'setup con la misma semilla da estados distintos',
     );
     const moves: PlayedGame['moves'] = [];
-    const states: string[] = [];
-    const seenLogs = new Map<PlayerId, string[]>();
+    // Congelados en profundidad: sirven de foto de cada paso.
+    const states: object[] = [];
+    const seenLogs = new Map<PlayerId, readonly object[]>();
     let altered = 0;
 
     for (;;) {
@@ -322,12 +409,12 @@ export function playContractGame<State extends object = object>(
         altered += checkViews(entry, state, players, seenLogs, alterHidden);
         checkRejections(entry, state, players, legal, moves);
         checkAcceptance(entry, state, legal);
-        states.push(canonical(state));
+        states.push(state);
       }
       if (result) {
         checkResult(result, players);
         checkJsonSafe(state);
-        check(canonical(copy(state)) === canonical(state), 'el estado final cambia al pasar por JSON');
+        check(sameJson(copy(state), state), 'el estado final cambia al pasar por JSON');
         replay(entry, players, seed, moves, state, states);
         return { moves, state, result, altered };
       }
@@ -356,12 +443,12 @@ export function playContractGame<State extends object = object>(
         botRng = first.rng;
         move = first.chosen;
         check(
-          choices.some((option) => canonical(option) === canonical(move)),
+          choices.some((option) => sameJson(option, move)),
           `el bot ${controller} de ${player} devolvió una jugada no válida: ${JSON.stringify(move)}`,
         );
         if (deep) {
           check(
-            canonical(choose().chosen) === canonical(move),
+            sameJson(choose().chosen, move),
             `el bot ${controller} de ${player} no decide igual con la misma vista y el mismo azar`,
           );
         }
@@ -373,7 +460,7 @@ export function playContractGame<State extends object = object>(
       if (deep) {
         const again = game.applyMove(freeze(copy(state)), player, freeze(reorderKeys(move) as object));
         check(
-          canonical(again) === canonical(next),
+          sameJson(again, next),
           'el estado recuperado de JSON, con la misma jugada (claves en otro orden), da otro resultado',
         );
       }
@@ -396,17 +483,17 @@ function replay(
   seed: number,
   moves: PlayedGame['moves'],
   final: object,
-  states: readonly string[],
+  states: readonly object[],
 ): void {
   const game = entry.definition;
   let state = game.setup([...players], seed);
   moves.forEach(({ player, move }, i) => {
     if (states[i] !== undefined) {
-      check(canonical(state) === states[i], `al repetir, el estado difiere antes de la jugada ${i}`);
+      check(sameJson(state, states[i]), `al repetir, el estado difiere antes de la jugada ${i}`);
     }
     state = game.applyMove(state, player, move);
   });
-  check(canonical(state) === canonical(final), 'al repetir las mismas jugadas, el estado final difiere');
+  check(sameJson(state, final), 'al repetir las mismas jugadas, el estado final difiere');
 }
 
 /** Todas las semillas para un número de jugadores. Lanza en el primer fallo. */
@@ -437,12 +524,16 @@ export function testGameContract<State extends object = object>(
 ): void {
   const { id, minPlayers, maxPlayers } = entry.definition;
   const games = Math.max(options.games ?? DEFAULTS.games, DEFAULTS.games);
-  const sizes = Array.from({ length: maxPlayers - minPlayers + 1 }, (_, i) => minPlayers + i);
+  const all = Array.from({ length: maxPlayers - minPlayers + 1 }, (_, i) => minPlayers + i);
+  const sizes = options.counts ?? all;
 
   describe(`contrato común: ${id}`, () => {
     it('declara un rango de jugadores válido', () => {
       expect(Number.isInteger(minPlayers) && minPlayers >= 1).toBe(true);
       expect(Number.isInteger(maxPlayers) && maxPlayers >= minPlayers).toBe(true);
+      // Una lista vacía o un número fuera del rango no comprobaría nada.
+      expect(sizes.length).toBeGreaterThan(0);
+      expect(all).toEqual(expect.arrayContaining(sizes));
     });
 
     it.each(sizes)(

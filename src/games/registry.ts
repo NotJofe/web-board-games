@@ -1,5 +1,10 @@
 import type { ReactNode } from 'react';
 import type { BaseView, GameEntry, PlayerId, Seat, Serializable } from '../engine';
+import { laddersGame } from './escaleras';
+import type { LaddersMove, LaddersState, LaddersView } from './escaleras';
+import { laddersBot } from './escaleras/bot';
+import { describeLaddersEvent, laddersContent } from './escaleras/content';
+import { LaddersBoard } from './escaleras/ui/LaddersBoard';
 
 /** Textos comunes a todos los juegos. Los escribe cada `content.ts`. */
 export interface GameContent {
@@ -44,5 +49,12 @@ export interface GameModule<
 
 export type AnyGameModule = GameModule<object, object, BaseView>;
 
+const ladders: GameModule<LaddersState, LaddersMove, LaddersView> = {
+  entry: { definition: laddersGame, bots: { normal: laddersBot } },
+  content: laddersContent,
+  Board: LaddersBoard,
+  describeEvent: describeLaddersEvent,
+};
+
 /** Juegos disponibles, en el orden del catálogo. */
-export const games: readonly AnyGameModule[] = [];
+export const games: readonly AnyGameModule[] = [ladders];

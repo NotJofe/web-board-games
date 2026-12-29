@@ -1,0 +1,19 @@
+.token {
+  transition-property: transform;
+  transition-timing-function: ease-in-out;
+}
+
+/* Borde oscuro por fuera y claro por dentro: contrasta sobre cualquier fondo. */
+.edge {
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-width: 5;
+  stroke-linejoin: round;
+}
+
+.body {
+  stroke: #fff;
+  stroke-width: 2.6;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}

@@ -1,8 +1,9 @@
 // Aplica la batería común a los juegos de juguete y demuestra que detecta errores.
 import { describe, expect, it } from 'vitest';
 import type { AnyGameEntry, PlayerId } from '../index';
-import { checkContract, playContractGame, testGameContract } from './contract';
+import { checkContract, playContractGame, sameJson, testGameContract } from './contract';
 import type { ContractOptions } from './contract';
+import { canonical } from './helpers';
 import { cards, cardsGame } from './toyCards';
 import type { CardState } from './toyCards';
 import { race, raceGame } from './toyRace';
@@ -264,6 +265,31 @@ describe('la batería detecta juegos rotos (2 jugadores, semillas 0 a 3)', () =>
     expect(() => playContractGame(entry, 2, 1)).toThrow(
       /applyMove rechazó una jugada de legalMoves de p1: \{"type":"fly"\}/,
     );
+  });
+
+  it('detecta que se cambie una entrada del log ya mostrada reutilizando el mismo objeto', () => {
+    const cache: { type: string; player: string; steps: number }[] = [];
+    const entry = broken(race, {
+      viewFor: (s: RaceState) => {
+        if (cache[0]) cache[0].steps = 100 + s.turn;
+        return { ...raceView(s), log: s.log.map((event, i) => (cache[i] ??= { ...event })) };
+      },
+    });
+    expect(() => playContractGame(entry, 2, 0)).toThrow(/el log de p\d cambió la entrada 0/);
+  });
+
+  it('sameJson compara como el JSON con las claves ordenadas', () => {
+    const values: unknown[] = [
+      null, 0, -0, 1, '1', true, false, Number.NaN, Infinity, [], {}, [0], [null], [undefined],
+      [1, 2], [2, 1], { a: 1 }, { a: '1' }, { a: 1, b: undefined }, { b: 2, a: 1 }, { a: 1, b: 2 },
+      { b: 1 }, { a: null }, { a: Number.NaN }, { a: undefined }, { a: [{ b: 1 }] },
+      { a: [{ b: 2 }] }, new Date(0), new Date(1), { length: 0 }, { f: () => 1 },
+    ];
+    for (const a of values) {
+      for (const b of values) {
+        expect(sameJson(a, b), `${canonical(a)} y ${canonical(b)}`).toBe(canonical(a) === canonical(b));
+      }
+    }
   });
 
   it('el mensaje trae semilla, jugadores y paso', () => {

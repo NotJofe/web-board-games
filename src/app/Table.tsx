@@ -67,7 +67,8 @@ function TableContent({ game, initialMatch, onRematch, onBack }: TableProps) {
   const [peek, setPeek] = useState<PlayerId | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
   const [failure, setFailure] = useState<{ error: unknown } | null>(null);
-  const [delay] = useState(botDelay);
+  /** Partida terminada cuyo resultado ya se puede mostrar. */
+  const [revealed, setRevealed] = useState<Match | null>(null);
   // Los errores de eventos y temporizadores se relanzan para que los capture el límite.
   if (failure) throw failure.error;
 
@@ -78,6 +79,12 @@ function TableContent({ game, initialMatch, onRematch, onBack }: TableProps) {
   const result = getResult(entry, match);
   const next = getNextSeat(entry, match);
   const botTurn = next?.kind === 'bot';
+  // Si la partida termina con el tablero a la vista, el resultado espera a que se vea la
+  // última jugada. Con vistas privadas no hay tablero que mirar: es inmediato.
+  const ending = result !== null && !needsPass && previous !== null && revealed !== match;
+  const shownResult = ending ? null : result;
+  /** Mientras se espera, se sigue mostrando de quién era la última jugada. */
+  const turn = ending ? getNextSeat(entry, previous) : next;
 
   /** De quién es la vista en pantalla. `null`: no se muestra la de nadie. */
   let viewer: PlayerId | null;
@@ -111,13 +118,19 @@ function TableContent({ game, initialMatch, onRematch, onBack }: TableProps) {
       } catch (error) {
         setFailure({ error });
       }
-    }, delay);
+    }, botDelay());
     return () => clearTimeout(timer);
-  }, [entry, match, botTurn, delay]);
+  }, [entry, match, botTurn]);
+
+  useEffect(() => {
+    if (!ending) return;
+    const timer = setTimeout(() => setRevealed(match), botDelay());
+    return () => clearTimeout(timer);
+  }, [ending, match]);
 
   // Al cambiar de pantalla dentro de la mesa, o si el foco se perdió, vuelve al turno.
   const turnRef = useRef<HTMLParagraphElement>(null);
-  const screen = result ? 'end' : passTo ? `pass-${passTo.id}` : viewer ? 'board' : 'wait';
+  const screen = shownResult ? 'end' : passTo ? `pass-${passTo.id}` : viewer ? 'board' : 'wait';
   const shownScreen = useRef(screen);
   useEffect(() => {
     if (shownScreen.current !== screen) turnRef.current?.focus();
@@ -160,12 +173,12 @@ function TableContent({ game, initialMatch, onRematch, onBack }: TableProps) {
       <header className={styles.panel}>
         <ScreenTitle>{game.content.name}</ScreenTitle>
         <p ref={turnRef} tabIndex={-1} className={styles.turn} role="status" aria-live="polite">
-          {next ? (
+          {turn ? (
             <>
-              <PlayerMarker seatIndex={seats.findIndex((seat) => seat.id === next.id)} />
+              <PlayerMarker seatIndex={seats.findIndex((seat) => seat.id === turn.id)} />
               <span>
-                Turno de {next.name}
-                {next.kind === 'bot' && ' (bot)'}
+                Turno de {turn.name}
+                {turn.kind === 'bot' && ' (bot)'}
               </span>
             </>
           ) : (
@@ -186,16 +199,16 @@ function TableContent({ game, initialMatch, onRematch, onBack }: TableProps) {
         </ul>
       </header>
 
-      {saveFailed && !result && (
+      {saveFailed && !shownResult && (
         <p className={styles.notice} role="alert">
           No pudimos guardar la partida. Puedes seguir jugando, pero se perderá si cierras o
           recargas la página.
         </p>
       )}
 
-      {result && <Results result={result} seats={seats} />}
+      {shownResult && <Results result={shownResult} seats={seats} />}
 
-      {result && needsPass && (
+      {shownResult && needsPass && (
         <div className={`${styles.panel} ${styles.row}`} role="group" aria-label="Tableros finales">
           {humans.map((seat) => (
             <Button
@@ -255,7 +268,7 @@ function TableContent({ game, initialMatch, onRematch, onBack }: TableProps) {
       )}
 
       <div className={styles.row}>
-        {result && (
+        {shownResult && (
           <Button onClick={() => onRematch(seats)}>Revancha</Button>
         )}
         <Button variant="secondary" onClick={onBack}>
