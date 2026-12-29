@@ -1,0 +1,297 @@
+import { useEffect, useRef, useState } from 'react';
+import { Button } from '../components/Button';
+import { PlayerMarker } from '../components/PlayerMarker';
+import {
+  deleteMatch,
+  getLegalMoves,
+  getNextSeat,
+  getResult,
+  getUnseenLog,
+  getView,
+  markLogSeen,
+  playBotMove,
+  playMove,
+  saveMatch,
+  type GameResult,
+  type Match,
+  type PlayerId,
+  type Seat,
+} from '../engine';
+import type { AnyGameModule } from '../games/registry';
+import styles from './app.module.css';
+import { botDelay } from './botDelay';
+import { ErrorBoundary } from './ErrorBoundary';
+import { ManualText } from './ManualText';
+import { ScreenTitle } from './ScreenTitle';
+
+interface TableProps {
+  game: AnyGameModule;
+  initialMatch: Match;
+  onRematch(seats: Seat[]): void;
+  /** Descarta esta partida y abre la configuración. */
+  onRestart(): void;
+  onBack(): void;
+}
+
+export function Table(props: TableProps) {
+  return (
+    <ErrorBoundary
+      fallback={
+        <div className={styles.panel} role="alert">
+          <ScreenTitle>Algo salió mal</ScreenTitle>
+          <p>No pudimos continuar esta partida por un error del juego.</p>
+          <div className={styles.row}>
+            <Button onClick={props.onRestart}>Empezar otra partida</Button>
+            <Button variant="secondary" onClick={props.onBack}>
+              Volver al catálogo
+            </Button>
+          </div>
+        </div>
+      }
+    >
+      <TableContent {...props} />
+    </ErrorBoundary>
+  );
+}
+
+function TableContent({ game, initialMatch, onRematch, onBack }: TableProps) {
+  const { entry, Board } = game;
+  /** `previous` es la partida antes de la última jugada; `null` al empezar o recargar. */
+  const [{ match, previous }, setStep] = useState<{ match: Match; previous: Match | null }>({
+    match: initialMatch,
+    previous: null,
+  });
+  /** Última persona que confirmó tener el dispositivo o que jugó. */
+  const [holder, setHolder] = useState<PlayerId | null>(null);
+  /** Al terminar con vistas privadas: de quién se pidió ver el tablero. */
+  const [peek, setPeek] = useState<PlayerId | null>(null);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const [failure, setFailure] = useState<{ error: unknown } | null>(null);
+  const [delay] = useState(botDelay);
+  // Los errores de eventos y temporizadores se relanzan para que los capture el límite.
+  if (failure) throw failure.error;
+
+  const { seats } = match;
+  const humans = seats.filter((seat) => seat.kind === 'human');
+  const { hasHiddenInfo } = entry.definition;
+  const needsPass = hasHiddenInfo && humans.length > 1;
+  const result = getResult(entry, match);
+  const next = getNextSeat(entry, match);
+  const botTurn = next?.kind === 'bot';
+
+  /** De quién es la vista en pantalla. `null`: no se muestra la de nadie. */
+  let viewer: PlayerId | null;
+  let passTo: Seat | null = null;
+  if (!needsPass) {
+    viewer = next?.kind === 'human' ? next.id : (holder ?? humans[0]?.id ?? seats[0]!.id);
+  } else if (!next) {
+    viewer = peek;
+  } else if (next.kind === 'human') {
+    viewer = holder === next.id ? holder : null;
+    if (viewer === null) passTo = next;
+  } else {
+    viewer = holder && getLegalMoves(entry, match, holder).length > 0 ? holder : null;
+  }
+
+  useEffect(() => {
+    try {
+      // Una partida terminada no se puede continuar, así que se borra.
+      if (getResult(entry, match)) deleteMatch(entry.definition.id);
+      else setSaveFailed(!saveMatch(match));
+    } catch (error) {
+      setFailure({ error });
+    }
+  }, [entry, match]);
+
+  useEffect(() => {
+    if (!botTurn) return;
+    const timer = setTimeout(() => {
+      try {
+        setStep({ match: playBotMove(entry, match), previous: match });
+      } catch (error) {
+        setFailure({ error });
+      }
+    }, delay);
+    return () => clearTimeout(timer);
+  }, [entry, match, botTurn, delay]);
+
+  // Al cambiar de pantalla dentro de la mesa, o si el foco se perdió, vuelve al turno.
+  const turnRef = useRef<HTMLParagraphElement>(null);
+  const screen = result ? 'end' : passTo ? `pass-${passTo.id}` : viewer ? 'board' : 'wait';
+  const shownScreen = useRef(screen);
+  useEffect(() => {
+    if (shownScreen.current !== screen) turnRef.current?.focus();
+    else if (document.activeElement === document.body) {
+      // Recupera el foco sin mover la página de donde la persona la dejó.
+      turnRef.current?.focus({ preventScroll: true });
+    }
+    shownScreen.current = screen;
+  }, [screen, match]);
+
+  const legalMoves =
+    viewer !== null && next?.kind === 'human' && next.id === viewer
+      ? getLegalMoves(entry, match, viewer)
+      : [];
+
+  const play = (move: object) => {
+    if (viewer === null || legalMoves.length === 0) return;
+    try {
+      // Antes de jugar ya vio todo: el resumen de su próximo turno empieza aquí.
+      const seen = markLogSeen(entry, match, viewer);
+      setStep({ match: playMove(entry, seen, viewer, move), previous: match });
+      setHolder(viewer);
+    } catch (error) {
+      setFailure({ error });
+    }
+  };
+
+  const view = viewer === null ? null : getView(entry, match, viewer);
+  const describe = (event: object) => game.describeEvent(event, seats, viewer!);
+  // Una jugada puede escribir varias entradas: se muestran todas.
+  const lastEvents =
+    view && viewer !== null && previous
+      ? view.log.slice(getView(entry, previous, viewer).log.length)
+      : [];
+  const unseen = viewer === null ? [] : getUnseenLog(entry, match, viewer);
+  const viewerName = seats.find((seat) => seat.id === viewer)?.name;
+
+  return (
+    <div className={styles.stack}>
+      <header className={styles.panel}>
+        <ScreenTitle>{game.content.name}</ScreenTitle>
+        <p ref={turnRef} tabIndex={-1} className={styles.turn} role="status" aria-live="polite">
+          {next ? (
+            <>
+              <PlayerMarker seatIndex={seats.findIndex((seat) => seat.id === next.id)} />
+              <span>
+                Turno de {next.name}
+                {next.kind === 'bot' && ' (bot)'}
+              </span>
+            </>
+          ) : (
+            'Partida terminada'
+          )}
+        </p>
+        <p className={styles.lastMove} aria-live="polite">
+          {lastEvents.length > 0 && `Última jugada: ${lastEvents.map(describe).join(' ')}`}
+        </p>
+        <ul className={styles.players} aria-label="Jugadores">
+          {seats.map((seat, index) => (
+            <li key={seat.id}>
+              <PlayerMarker seatIndex={index} />
+              {seat.name}
+              {seat.kind === 'bot' && ' (bot)'}
+            </li>
+          ))}
+        </ul>
+      </header>
+
+      {saveFailed && !result && (
+        <p className={styles.notice} role="alert">
+          No pudimos guardar la partida. Puedes seguir jugando, pero se perderá si cierras o
+          recargas la página.
+        </p>
+      )}
+
+      {result && <Results result={result} seats={seats} />}
+
+      {result && needsPass && (
+        <div className={`${styles.panel} ${styles.row}`} role="group" aria-label="Tableros finales">
+          {humans.map((seat) => (
+            <Button
+              key={seat.id}
+              variant="secondary"
+              onClick={() => setPeek(peek === seat.id ? null : seat.id)}
+            >
+              {peek === seat.id
+                ? `Ocultar el tablero de ${seat.name}`
+                : `Ver el tablero final como ${seat.name}`}
+            </Button>
+          ))}
+        </div>
+      )}
+
+      {passTo && (
+        <section className={`${styles.panel} ${styles.center}`} aria-labelledby="pass-title">
+          <h2 id="pass-title" className={styles.title}>
+            Pasa el dispositivo a {passTo.name}
+          </h2>
+          <p>Que nadie más mire la pantalla.</p>
+          <Button onClick={() => setHolder(passTo.id)}>Soy {passTo.name}, mostrar mi turno</Button>
+        </section>
+      )}
+
+      {screen === 'wait' && (
+        <p className={`${styles.panel} ${styles.center}`}>{next?.name} está jugando…</p>
+      )}
+
+      {view && viewer !== null && (
+        <>
+          <section className={`${styles.panel} ${styles.board}`} aria-label="Tablero">
+            <Board
+              key={hasHiddenInfo ? viewer : 'shared'}
+              view={view}
+              viewer={viewer}
+              seats={seats}
+              legalMoves={legalMoves}
+              onMove={play}
+            />
+          </section>
+          <section className={styles.panel} aria-labelledby="summary-title">
+            <h2 id="summary-title" className={styles.subtitle}>
+              Desde el último turno de {viewerName}
+            </h2>
+            {unseen.length === 0 ? (
+              <p>Todavía no hay novedades.</p>
+            ) : (
+              <ol className={styles.events}>
+                {unseen.map((event, index) => (
+                  <li key={index}>{describe(event)}</li>
+                ))}
+              </ol>
+            )}
+          </section>
+        </>
+      )}
+
+      <div className={styles.row}>
+        {result && (
+          <Button onClick={() => onRematch(seats)}>Revancha</Button>
+        )}
+        <Button variant="secondary" onClick={onBack}>
+          Volver al catálogo
+        </Button>
+      </div>
+
+      <details className={`${styles.panel} ${styles.manual}`}>
+        <summary>Cómo se juega</summary>
+        <ManualText content={game.content} />
+      </details>
+    </div>
+  );
+}
+
+function Results({ result, seats }: { result: GameResult; seats: readonly Seat[] }) {
+  const names = seats.filter((seat) => result.winners.includes(seat.id)).map((seat) => seat.name);
+  const { scores } = result;
+  return (
+    <section className={`${styles.panel} ${styles.center}`} aria-labelledby="result-title">
+      <h2 id="result-title" className={styles.title}>
+        {names.length > 1
+          ? `Empate entre ${new Intl.ListFormat('es').format(names)}`
+          : `Ganó ${names[0]}`}
+      </h2>
+      {scores && (
+        <ul className={`${styles.players} ${styles.row}`} aria-label="Puntajes">
+          {seats.map((seat, index) => (
+            <li key={seat.id}>
+              <PlayerMarker seatIndex={index} />
+              {seat.name}: {scores[seat.id]} puntos
+            </li>
+          ))}
+        </ul>
+      )}
+      <p>La partida terminó, así que ya no queda guardada.</p>
+    </section>
+  );
+}
