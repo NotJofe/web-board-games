@@ -118,9 +118,9 @@ function TableContent({ game, initialMatch, onRematch, onBack }: TableProps) {
       } catch (error) {
         setFailure({ error });
       }
-    }, botDelay());
+    }, botDelay(game.botPauseMs));
     return () => clearTimeout(timer);
-  }, [entry, match, botTurn]);
+  }, [entry, match, botTurn, game.botPauseMs]);
 
   useEffect(() => {
     if (!ending) return;

@@ -1,0 +1,274 @@
+.layout {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+}
+
+/* El alto disponible limita el tamaño para ver tablero y opciones en pantallas bajas. */
+.boardBox {
+  container-type: inline-size;
+  width: min(100%, 38rem, max(18rem, 100svh - 24rem));
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 2px solid var(--color-wood);
+  border-radius: 4px;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.background {
+  fill: var(--color-paper-shade);
+}
+
+.unused {
+  --seat: #9a8c78;
+}
+
+.corner {
+  fill: var(--seat);
+  stroke: var(--color-wood);
+  stroke-width: 6;
+}
+
+.yard {
+  fill: #fffaf0;
+}
+
+.unused .yard {
+  fill: var(--color-paper-shade);
+}
+
+.slot {
+  fill: none;
+  stroke: var(--seat);
+  stroke-width: 8;
+}
+
+.track {
+  fill: #fffaf0;
+  stroke: var(--color-wood);
+  stroke-width: 4;
+}
+
+.star {
+  fill: #e8c46a;
+  stroke: var(--color-wood);
+  stroke-width: 1.2;
+}
+
+.startCell,
+.lane,
+.goal {
+  stroke: var(--color-wood);
+  stroke-width: 4;
+}
+
+.startCell {
+  fill: color-mix(in srgb, var(--seat) 75%, #fffaf0);
+}
+
+.lane,
+.goal {
+  fill: color-mix(in srgb, var(--seat) 40%, #fffaf0);
+}
+
+.arrow {
+  fill: #fffaf0;
+  stroke: var(--color-ink);
+  stroke-width: 4;
+}
+
+.watermark {
+  fill: var(--seat);
+  opacity: 0.75;
+}
+
+.owner text {
+  fill: var(--color-ink);
+  font-size: 76px;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.owner .score {
+  font-size: 66px;
+}
+
+.count {
+  fill: #fff;
+  stroke: var(--color-ink);
+  stroke-width: 10;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  font-size: 48px;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+}
+
+.ringEdge,
+.ring,
+.targetRing {
+  fill: none;
+}
+
+.ringEdge {
+  stroke: var(--color-ink);
+  stroke-width: 18;
+}
+
+.ring {
+  stroke: var(--color-focus);
+  stroke-width: 10;
+}
+
+.targetRing {
+  stroke: #fff;
+  stroke-width: 10;
+  stroke-dasharray: 30 20;
+}
+
+.target {
+  pointer-events: none;
+}
+
+.hit {
+  cursor: pointer;
+}
+
+.hit > circle {
+  fill: transparent;
+}
+
+.badge circle,
+.chosenBadge circle {
+  stroke: var(--color-ink);
+  stroke-width: 6;
+}
+
+.badge circle {
+  fill: var(--color-focus);
+}
+
+.chosenBadge circle {
+  fill: #fff;
+}
+
+.badge text,
+.chosenBadge text {
+  fill: var(--color-ink);
+  font-size: 44px;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+/* En tableros pequeños los números crecen (en unidades del dibujo) para medir 12 px o más. */
+@container (max-width: 26rem) {
+  .count,
+  .badge text,
+  .chosenBadge text {
+    font-size: 64px;
+  }
+
+  .badge circle,
+  .chosenBadge circle {
+    r: 40px;
+  }
+}
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 100%;
+  max-width: 34rem;
+}
+
+.rollRow {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.roll {
+  flex: none;
+  min-width: 7rem;
+  min-height: 3.25rem;
+  font-size: 1.2rem;
+  touch-action: manipulation;
+}
+
+.hint {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  line-height: 1.3;
+  font-size: 0.9rem;
+  color: var(--color-ink-soft);
+}
+
+/* Sitio para dos filas de opciones, para que el tablero no salte. */
+.options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(3rem, auto);
+  align-content: start;
+  gap: 0.4rem;
+  min-height: 6.4rem;
+}
+
+.options .option {
+  padding: 0.2rem 0.4rem;
+  font-size: 0.875rem;
+  line-height: 1.2;
+  touch-action: manipulation;
+}
+
+/* Con sitio de sobra, los controles van al lado del tablero. */
+@media (min-width: 52rem) {
+  .layout {
+    flex-wrap: nowrap;
+  }
+
+  .boardBox {
+    width: min(100%, 38rem, max(20rem, 100svh - 15rem));
+  }
+
+  .controls {
+    width: 15rem;
+    flex: none;
+  }
+
+  .rollRow {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .hint {
+    flex: none;
+    min-height: 2.6em;
+  }
+
+  .options {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 13.2rem;
+  }
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

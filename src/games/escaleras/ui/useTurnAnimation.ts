@@ -1,6 +1,5 @@
-import { useEffect, useState } from 'react';
 import type { LaddersEvent } from '..';
-import { prefersReducedMotion } from '../../../components/reducedMotion';
+import { useLogAnimation } from '../../../components/useLogAnimation';
 import type { PlayerId } from '../../../engine';
 
 /** Un paso de la animación: dónde se dibuja la ficha y cuánto dura. */
@@ -38,34 +37,6 @@ function framesFor(events: readonly LaddersEvent[]): Frame[] {
   return frames;
 }
 
-/**
- * Anima las entradas de `log` que llegan después de montar; el historial no se repite.
- * Devuelve el paso en curso, o `null` si hay que dibujar las posiciones de la vista.
- */
 export function useTurnAnimation(log: readonly LaddersEvent[]): Frame | null {
-  const [state, setState] = useState(() => ({
-    seen: log.length,
-    frames: [] as Frame[],
-    index: 0,
-  }));
-
-  // Ajuste durante el render: así la posición final no se ve antes de empezar. Una jugada
-  // nueva reemplaza la animación anterior, cuya ficha queda ya en su posición real.
-  if (log.length !== state.seen) {
-    const frames = prefersReducedMotion() ? [] : framesFor(log.slice(state.seen));
-    setState({ seen: log.length, frames, index: 0 });
-  }
-
-  const frame = state.frames[state.index] ?? null;
-
-  useEffect(() => {
-    if (!frame) return;
-    const timer = setTimeout(
-      () => setState((current) => ({ ...current, index: current.index + 1 })),
-      frame.ms,
-    );
-    return () => clearTimeout(timer);
-  }, [frame]);
-
-  return frame;
+  return useLogAnimation(log, framesFor);
 }

@@ -5,6 +5,11 @@ import type { LaddersMove, LaddersState, LaddersView } from './escaleras';
 import { laddersBot } from './escaleras/bot';
 import { describeLaddersEvent, laddersContent } from './escaleras/content';
 import { LaddersBoard } from './escaleras/ui/LaddersBoard';
+import { ludoGame } from './ludo';
+import type { LudoMove, LudoState, LudoView } from './ludo';
+import { ludoEasyBot, ludoNormalBot } from './ludo/bot';
+import { describeLudoEvent, ludoContent } from './ludo/content';
+import { LudoBoard } from './ludo/ui/LudoBoard';
 
 /** Textos comunes a todos los juegos. Los escribe cada `content.ts`. */
 export interface GameContent {
@@ -40,6 +45,8 @@ export interface GameModule<
   entry: GameEntry<State, Move, View>;
   content: GameContent;
   Board(props: BoardProps<View, Move>): ReactNode;
+  /** Pausa antes de cada jugada de un bot, en ms. Si falta, la de la mesa. */
+  botPauseMs?: number;
   /**
    * Oración completa en español, con punto final, para una entrada de `log` tal como la
    * ve `viewer`. La mesa une varias seguidas.
@@ -56,5 +63,14 @@ const ladders: GameModule<LaddersState, LaddersMove, LaddersView> = {
   describeEvent: describeLaddersEvent,
 };
 
+const ludo: GameModule<LudoState, LudoMove, LudoView> = {
+  entry: { definition: ludoGame, bots: { normal: ludoNormalBot, easy: ludoEasyBot } },
+  content: ludoContent,
+  Board: LudoBoard,
+  // Cada turno son dos jugadas (lanzar y mover); en 800 ms cabe la animación más larga.
+  botPauseMs: 800,
+  describeEvent: describeLudoEvent,
+};
+
 /** Juegos disponibles, en el orden del catálogo. */
-export const games: readonly AnyGameModule[] = [ladders];
+export const games: readonly AnyGameModule[] = [ladders, ludo];

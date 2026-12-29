@@ -1,16 +1,14 @@
-import { memo, useEffect, useId, useRef, type KeyboardEvent } from 'react';
+import { memo, useId } from 'react';
 import { GOAL, LADDERS, SNAKES, type LaddersMove, type LaddersView } from '..';
 import { Button } from '../../../components/Button';
 import { Die } from '../../../components/Die';
 import { Token } from '../../../components/Token';
+import { ignoreRepeat, usePressLock } from '../../../components/usePressLock';
 import type { BoardProps } from '../../registry';
 import { CELL, corner, SIZE, START_HEIGHT, tokenSpot } from './geometry';
 import styles from './LaddersBoard.module.css';
 import { Ladder, Snake } from './shapes';
 import { useTurnAnimation } from './useTurnAnimation';
-
-/** Tras lanzar, se ignoran pulsaciones este tiempo para que un doble toque no lance dos veces. */
-const PRESS_LOCK_MS = 400;
 
 const SQUARES = Array.from({ length: GOAL }, (_, index) => index + 1);
 
@@ -59,24 +57,13 @@ export function LaddersBoard({
   const descriptionId = useId();
   const frame = useTurnAnimation(view.log);
 
-  const lock = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(
-    () => () => {
-      if (lock.current !== null) clearTimeout(lock.current);
-      lock.current = null;
-    },
-    [],
-  );
+  const lock = usePressLock();
 
   const move = legalMoves[0];
   const roll = () => {
-    if (!move || lock.current !== null) return;
-    lock.current = setTimeout(() => (lock.current = null), PRESS_LOCK_MS);
+    if (!move || lock.locked()) return;
+    lock.hold();
     onMove(move);
-  };
-  // Dejar Enter apretado no debe lanzar sin parar.
-  const ignoreRepeat = (event: KeyboardEvent) => {
-    if (event.repeat) event.preventDefault();
   };
 
   const rollIndex = view.log.map((event) => event.type).lastIndexOf('rolled');

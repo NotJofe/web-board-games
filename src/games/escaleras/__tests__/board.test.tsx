@@ -1,17 +1,17 @@
 // El tablero de Escaleras dentro de la App real, con el registro real.
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextInt } from '../../../engine';
 import { App } from '../../../app/App';
 import {
   click,
+  configure,
   finished,
   fixSeeds,
   heading,
   person,
   robot,
-  startGame,
   turnText,
   type SeatSetup,
 } from '../../../app/__tests__/toyUi';
@@ -37,6 +37,14 @@ afterEach(() => {
 const wait = (ms: number) => {
   for (let elapsed = 0; elapsed < ms; elapsed += 10) act(() => void vi.advanceTimersByTime(10));
 };
+
+/** El catálogo tiene varios juegos: se abre el de Escaleras. */
+function startGame(seats: SeatSetup[]) {
+  const card = within(screen.getByRole('article', { name: 'Escaleras y serpientes' }));
+  fireEvent.click(card.getByRole('button', { name: 'Nueva partida' }));
+  configure(seats);
+  click('Empezar partida');
+}
 
 const svg = () => document.querySelector('svg[role="img"][aria-label="Tablero de 100 casillas"]')!;
 const roll = () => screen.getByRole('button', { name: 'Lanzar' });

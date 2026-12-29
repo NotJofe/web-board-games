@@ -26,7 +26,7 @@ export default tseslint.config(
   },
   {
     // Motor, reglas y bots: sin React, sin navegador y sin azar que no se pueda repetir.
-    files: ['src/engine/**/*.ts', 'src/games/*/{types,rules,bot}.ts'],
+    files: ['src/engine/**/*.ts', 'src/games/*/{types,rules,bot,geometry}.ts'],
     ignores: ['**/__tests__/**'],
     rules: {
       'no-restricted-imports': [
