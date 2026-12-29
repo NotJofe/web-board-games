@@ -1,27 +1,47 @@
-/* Colores y medidas compartidos. Los tableros de cada juego pueden usar estas variables. */
+/* Único sitio con colores sueltos. Fuera de aquí: estas variables, blanco y color-mix. */
 :root {
-  --color-table: #1f4a39;
-  --color-table-dark: #163628;
-  --color-paper: #fbf3e2;
-  --color-paper-shade: #efe2c6;
-  --color-ink: #2e2117;
-  --color-ink-soft: #5c4a3a;
-  --color-wood: #7a4a24;
-  --color-accent: #93381a;
-  --color-on-accent: #fffaf0;
-  --color-danger: #8c1d18;
-  --color-focus: #ffd166;
+  /* Paleta. */
+  --palette-ink: #001219;
+  --palette-petrol: #005f73;
+  --palette-teal: #0a9396;
+  --palette-mint: #94d2bd;
+  --palette-sand: #e9d8a6;
+  --palette-amber: #ee9b00;
+  --palette-caramel: #ca6702;
+  --palette-rust: #bb3e03;
+  --palette-red: #ae2012;
+  --palette-wine: #9b2226;
 
-  --color-player-1: #b3261e;
-  --color-player-2: #1f5fbf;
-  --color-player-3: #2b732f;
-  --color-player-4: #8a5a00;
-  --color-player-5: #7b3fa0;
-  --color-player-6: #00707a;
+  /* Por función. */
+  --color-page: var(--palette-ink);
+  --color-surface: color-mix(in srgb, var(--palette-mint) 12%, white);
+  --color-surface-alt: color-mix(in srgb, var(--palette-mint) 32%, white);
+  --color-highlight: color-mix(in srgb, var(--palette-sand) 65%, white);
+  --color-on-page: var(--color-surface);
+  --color-ink: var(--palette-ink);
+  --color-ink-soft: color-mix(in srgb, var(--palette-petrol) 70%, var(--palette-ink));
+  --color-strong: var(--palette-petrol);
+  --color-line: var(--palette-petrol);
+  --color-line-soft: color-mix(in srgb, var(--palette-mint) 70%, white);
+  --color-action: var(--palette-amber);
+  --color-on-action: var(--palette-ink);
+  --color-danger: var(--palette-wine);
+  --color-focus: var(--palette-amber);
 
-  --radius-small: 10px;
-  --radius-large: 18px;
-  --shadow-card: 0 6px 18px rgb(0 0 0 / 30%);
+  --color-player-1: var(--palette-red);
+  --color-player-2: var(--palette-petrol);
+  --color-player-3: var(--palette-amber);
+  --color-player-4: var(--palette-mint);
+  --color-player-5: var(--palette-ink);
+  --color-player-6: var(--palette-teal);
+
+  --font-display: 'Bahnschrift', 'DIN Alternate', 'Avenir Next', 'Segoe UI', system-ui, sans-serif;
+  --font-text: system-ui, 'Segoe UI', sans-serif;
+
+  --radius-small: 8px;
+  --radius-large: 14px;
+
+  color-scheme: dark;
 }
 
 *,
@@ -33,15 +53,14 @@
 body {
   margin: 0;
   min-height: 100vh;
-  background: var(--color-table) radial-gradient(circle at 50% 0, #2c6650, transparent 70%);
-  background-attachment: fixed;
-  color: var(--color-ink);
-  font-family: 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
+  background: var(--color-page);
+  color: var(--color-on-page);
+  font-family: var(--font-text);
   font-size: 1rem;
   line-height: 1.5;
 }
 
-/* Doble anillo: se ve sobre el papel claro y sobre la mesa oscura. */
+/* Doble anillo: se ve sobre superficies claras y sobre el fondo oscuro. */
 :focus-visible {
   outline: 3px solid var(--color-focus);
   outline-offset: 2px;
@@ -53,6 +72,7 @@ body {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;

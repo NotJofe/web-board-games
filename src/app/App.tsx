@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { Button } from '../components/Button';
 import { createMatch, deleteMatch, loadMatch, newSeed, type Match, type Seat } from '../engine';
 import { games as registeredGames, type AnyGameModule } from '../games/registry';
@@ -12,7 +12,7 @@ import { Table } from './Table';
 import './theme.css';
 
 type Screen =
-  | { name: 'catalog' }
+  | { name: 'catalog'; returning?: boolean }
   | { name: 'manual' | 'setup' | 'error'; gameId: string }
   | { name: 'table'; gameId: string; match: Match; key: number };
 
@@ -20,9 +20,14 @@ export function App({ games = registeredGames }: { games?: readonly AnyGameModul
   const [screen, setScreen] = useState<Screen>({ name: 'catalog' });
   const [tableCount, setTableCount] = useState(0);
 
-  const toCatalog = () => setScreen({ name: 'catalog' });
+  const toCatalog = () => setScreen({ name: 'catalog', returning: true });
   const find = (gameId: string) => games.find((game) => game.entry.definition.id === gameId);
   const game = screen.name === 'catalog' ? undefined : find(screen.gameId);
+
+  // Cada pantalla interior empieza arriba. La portada decide su propia posición.
+  useLayoutEffect(() => {
+    if (screen.name !== 'catalog') document.documentElement.scrollTop = 0;
+  }, [screen]);
 
   const openTable = (gameId: string, match: Match) => {
     setTableCount(tableCount + 1);
@@ -45,11 +50,13 @@ export function App({ games = registeredGames }: { games?: readonly AnyGameModul
     else setScreen({ name: 'setup', gameId });
   };
 
+  const onHome = screen.name === 'catalog' || !game;
   let content;
   if (screen.name === 'catalog' || !game) {
     content = (
       <Catalog
         games={games}
+        returning={screen.name === 'catalog' && screen.returning === true}
         onNew={(gameId) => setScreen({ name: 'setup', gameId })}
         onContinue={resume}
         onManual={(gameId) => setScreen({ name: 'manual', gameId })}
@@ -97,7 +104,7 @@ export function App({ games = registeredGames }: { games?: readonly AnyGameModul
   }
 
   return (
-    <main className={styles.page}>
+    <main className={onHome ? undefined : styles.page}>
       <ErrorBoundary
         fallback={
           <div className={styles.panel} role="alert">

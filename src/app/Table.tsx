@@ -170,7 +170,7 @@ function TableContent({ game, initialMatch, onRematch, onBack }: TableProps) {
 
   return (
     <div className={styles.stack}>
-      <header className={styles.panel}>
+      <header className={`${styles.panel} ${styles.header}`}>
         <ScreenTitle>{game.content.name}</ScreenTitle>
         <p ref={turnRef} tabIndex={-1} className={styles.turn} role="status" aria-live="polite">
           {turn ? (
@@ -250,7 +250,7 @@ function TableContent({ game, initialMatch, onRematch, onBack }: TableProps) {
               onMove={play}
             />
           </section>
-          <section className={styles.panel} aria-labelledby="summary-title">
+          <section className={styles.quiet} aria-labelledby="summary-title">
             <h2 id="summary-title" className={styles.subtitle}>
               Desde el último turno de {viewerName}
             </h2>
@@ -276,7 +276,7 @@ function TableContent({ game, initialMatch, onRematch, onBack }: TableProps) {
         </Button>
       </div>
 
-      <details className={`${styles.panel} ${styles.manual}`}>
+      <details className={`${styles.quiet} ${styles.manual}`}>
         <summary>Cómo se juega</summary>
         <ManualText content={game.content} />
       </details>
@@ -288,7 +288,10 @@ function Results({ result, seats }: { result: GameResult; seats: readonly Seat[]
   const names = seats.filter((seat) => result.winners.includes(seat.id)).map((seat) => seat.name);
   const { scores } = result;
   return (
-    <section className={`${styles.panel} ${styles.center}`} aria-labelledby="result-title">
+    <section
+      className={`${styles.panel} ${styles.highlight} ${styles.center}`}
+      aria-labelledby="result-title"
+    >
       <h2 id="result-title" className={styles.title}>
         {names.length > 1
           ? `Empate entre ${new Intl.ListFormat('es').format(names)}`

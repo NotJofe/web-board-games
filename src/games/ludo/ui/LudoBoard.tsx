@@ -221,7 +221,7 @@ export function LudoBoard({ view, seats, legalMoves, onMove }: BoardProps<LudoVi
           })}
 
           {movable.map(({ piece }) => (
-            <g key={tokenKey(piece.player, piece.token)} className={styles.movable}>
+            <g key={tokenKey(piece.player, piece.token)}>
               <circle className={styles.ringEdge} cx={piece.x} cy={piece.y} r={piece.size / 2 + 8} />
               <circle className={styles.ring} cx={piece.x} cy={piece.y} r={piece.size / 2 + 8} />
             </g>

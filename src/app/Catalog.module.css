@@ -1,0 +1,324 @@
+@media (prefers-reduced-motion: no-preference) {
+  :global(:root):has(.home) {
+    scroll-behavior: smooth;
+  }
+}
+
+.home {
+  overflow-wrap: anywhere;
+}
+
+/* Deja asomar el comienzo de la sección siguiente. */
+.hero {
+  display: grid;
+  grid-template-rows: auto auto;
+  align-content: space-between;
+  gap: 1.5rem;
+  min-height: 90vh;
+  min-height: 90svh;
+  /* Mismo ancho y margen que `.inner`: título y tarjetas quedan alineados. */
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 2.5rem 1.25rem 0;
+  color: var(--color-on-page);
+}
+
+.heroTitle {
+  /* Fuerza el corte "Juegos / de mesa". */
+  max-width: 4.2em;
+  margin: 0 0 1rem;
+  text-wrap: balance;
+  font-family: var(--font-display);
+  font-size: clamp(3.25rem, 11vw, 7rem);
+  font-weight: 700;
+  line-height: 0.95;
+  overflow-wrap: normal;
+}
+
+/* Recibe el foco al cargar; no es un control y el siguiente Tab ya muestra su anillo. */
+.heroTitle:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.lead {
+  max-width: 32rem;
+  margin: 0 0 1.5rem;
+  font-size: 1.125rem;
+  color: var(--color-line-soft);
+}
+
+.jump {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0.6rem 1.5rem;
+  border-radius: var(--radius-small);
+  background: var(--color-action);
+  color: var(--color-on-action);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.jump:hover {
+  filter: brightness(1.08);
+}
+
+.path {
+  display: flex;
+  justify-content: center;
+  align-self: end;
+  min-width: 0;
+}
+
+.path svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.wide {
+  display: none !important;
+}
+
+.narrow {
+  max-width: 28rem;
+}
+
+.tile {
+  stroke: var(--palette-mint);
+  stroke-width: 2.5;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tile {
+    animation: appear 320ms ease-out both;
+    animation-delay: calc(var(--step) * 35ms);
+  }
+
+  .piece {
+    animation: fade 300ms 800ms both;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    translate: 0 -24px;
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (min-width: 52rem) {
+  .hero {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    grid-template-rows: auto;
+    align-content: stretch;
+    align-items: center;
+    gap: 3rem;
+    padding-top: 2rem;
+  }
+
+  .path {
+    justify-content: flex-end;
+  }
+
+  .wide {
+    display: block !important;
+    /* Cinco columnas por siete filas: el alto de la pantalla manda. */
+    max-width: min(100%, (90svh - 2rem) * 5 / 7);
+    /* La casilla deja 4 de 500 unidades de aire: se compensa para llegar al margen. */
+    margin-right: -0.25rem;
+  }
+
+  .narrow {
+    display: none !important;
+  }
+}
+
+.games {
+  min-height: 60vh;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  color-scheme: light;
+}
+
+.upcoming {
+  background: var(--color-strong);
+  color: white;
+}
+
+.inner {
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 3rem 1.25rem;
+}
+
+.sectionTitle {
+  margin: 0 0 1.5rem;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 6vw, 3rem);
+  font-weight: 700;
+  line-height: 1.05;
+}
+
+.sectionTitle:focus-visible {
+  outline: 2px dashed var(--color-line);
+  box-shadow: none;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+  gap: 2rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border-radius: var(--radius-large);
+  background: white;
+}
+
+.thumbnail {
+  display: block;
+  width: 100%;
+  height: 11rem;
+  padding: 1rem;
+  background: var(--color-surface-alt);
+}
+
+.cardBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 1.25rem;
+}
+
+.cardBody p {
+  margin: 0 0 1rem;
+}
+
+.cardTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.cardBody .players {
+  margin-bottom: 0.5rem;
+  color: var(--color-ink-soft);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.actions {
+  margin-top: auto;
+}
+
+.soon {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+  column-gap: 2rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.soon li {
+  padding: 1rem 0;
+  border-top: 2px solid var(--palette-mint);
+}
+
+.soonTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  line-height: 1.2;
+}
+
+.soon p {
+  margin: 0.25rem 0 0;
+}
+
+/* Miniaturas. */
+.cellLight {
+  fill: white;
+}
+
+.cellSand {
+  fill: var(--color-highlight);
+}
+
+.ladderEdge,
+.ladder,
+.snakeEdge,
+.snake {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.ladderEdge {
+  stroke: var(--color-ink);
+  stroke-width: 5;
+}
+
+.ladder {
+  stroke: var(--palette-amber);
+  stroke-width: 2.5;
+}
+
+.snakeEdge {
+  stroke: var(--color-ink);
+  stroke-width: 10;
+}
+
+.snake {
+  stroke: var(--palette-teal);
+  stroke-width: 7;
+}
+
+.head {
+  fill: var(--palette-teal);
+  stroke: var(--color-ink);
+  stroke-width: 1.5;
+}
+
+.seat1 {
+  fill: var(--color-player-1);
+}
+
+.seat2 {
+  fill: var(--color-player-2);
+}
+
+.seat3 {
+  fill: var(--color-player-3);
+}
+
+.seat4 {
+  fill: var(--color-player-4);
+}
+
+.lines {
+  fill: none;
+  stroke: var(--color-line);
+  stroke-width: 1;
+}
+
+.center {
+  fill: var(--color-ink);
+}

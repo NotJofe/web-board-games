@@ -54,7 +54,7 @@ export function Snake({ jump }: { jump: Readonly<Jump> }) {
   const neck = spine[2]!;
   const angle = (Math.atan2(head.y - neck.y, head.x - neck.x) * 180) / Math.PI;
   return (
-    <g className={styles.snake}>
+    <g>
       <path className={styles.snakeBody} d={body} />
       <path className={styles.snakeSpots} d={line} />
       <g transform={`translate(${head.x} ${head.y}) rotate(${angle})`}>

@@ -5,8 +5,8 @@
 }
 
 .face {
-  fill: #fffdf8;
-  stroke: var(--color-wood);
+  fill: white;
+  stroke: var(--color-line);
   stroke-width: 3;
 }
 

@@ -15,25 +15,25 @@
   display: block;
   width: 100%;
   height: auto;
-  border: 2px solid var(--color-wood);
+  border: 2px solid var(--color-line);
   border-radius: 4px;
 }
 
 .even {
-  fill: #fffaf0;
+  fill: white;
 }
 
 .odd {
-  fill: #ecdcb8;
+  fill: var(--color-highlight);
 }
 
 .goal {
-  fill: var(--color-focus);
+  fill: var(--color-action);
 }
 
 .start {
-  fill: var(--color-paper-shade);
-  stroke: var(--color-wood);
+  fill: var(--color-surface-alt);
+  stroke: var(--color-line);
   stroke-width: 4;
 }
 
@@ -46,7 +46,7 @@
 
 .number {
   fill: var(--color-ink);
-  stroke: #fffaf0;
+  stroke: white;
   stroke-width: 8;
   stroke-linejoin: round;
   paint-order: stroke;
@@ -57,33 +57,28 @@
 .ladder {
   fill: none;
   stroke-linecap: round;
-  opacity: 0.92;
 }
 
 .ladderEdge {
-  stroke: #4a2a0e;
+  stroke: var(--color-ink);
   stroke-width: 14;
 }
 
 .ladderWood {
-  stroke: #e0a14c;
+  stroke: var(--palette-amber);
   stroke-width: 7;
 }
 
-.snake {
-  opacity: 0.88;
-}
-
 .snakeBody {
-  fill: #3f8f5a;
-  stroke: #143d24;
+  fill: var(--palette-teal);
+  stroke: var(--color-ink);
   stroke-width: 4;
   stroke-linejoin: round;
 }
 
 .snakeSpots {
   fill: none;
-  stroke: #f4e27a;
+  stroke: var(--palette-sand);
   stroke-width: 10;
   stroke-linecap: round;
   stroke-dasharray: 2 30;
@@ -91,17 +86,17 @@
 
 .tongue {
   fill: none;
-  stroke: #b3261e;
+  stroke: var(--palette-red);
   stroke-width: 6;
   stroke-linecap: round;
 }
 
 .eye {
-  fill: #fff;
+  fill: white;
 }
 
 .pupil {
-  fill: #000;
+  fill: var(--color-ink);
 }
 
 .controls {

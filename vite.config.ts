@@ -2,6 +2,8 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
+  // Rutas relativas: la web funciona en la raíz o en una subcarpeta, como en GitHub Pages.
+  base: './',
   plugins: [react()],
   test: {
     environment: 'jsdom',

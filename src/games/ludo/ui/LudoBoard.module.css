@@ -16,77 +16,79 @@
   display: block;
   width: 100%;
   height: auto;
-  border: 2px solid var(--color-wood);
+  border: 2px solid var(--color-line);
   border-radius: 4px;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
 
 .background {
-  fill: var(--color-paper-shade);
+  fill: var(--color-surface-alt);
 }
 
 .unused {
-  --seat: #9a8c78;
+  --seat: color-mix(in srgb, var(--color-ink) 30%, white);
 }
 
 .corner {
   fill: var(--seat);
-  stroke: var(--color-wood);
+  stroke: var(--color-ink);
   stroke-width: 6;
 }
 
 .yard {
-  fill: #fffaf0;
+  fill: white;
 }
 
 .unused .yard {
-  fill: var(--color-paper-shade);
+  fill: var(--color-surface-alt);
 }
 
 .slot {
   fill: none;
-  stroke: var(--seat);
+  stroke: color-mix(in srgb, var(--seat) 55%, var(--color-ink));
   stroke-width: 8;
 }
 
 .track {
-  fill: #fffaf0;
-  stroke: var(--color-wood);
+  fill: white;
+  stroke: var(--color-line);
   stroke-width: 4;
 }
 
 .star {
-  fill: #e8c46a;
-  stroke: var(--color-wood);
+  fill: var(--palette-sand);
+  stroke: var(--color-line);
   stroke-width: 1.2;
 }
 
 .startCell,
 .lane,
 .goal {
-  stroke: var(--color-wood);
+  stroke: var(--color-line);
   stroke-width: 4;
 }
 
 .startCell {
-  fill: color-mix(in srgb, var(--seat) 75%, #fffaf0);
+  fill: color-mix(in srgb, var(--seat) 90%, white);
 }
 
 .lane,
 .goal {
-  fill: color-mix(in srgb, var(--seat) 40%, #fffaf0);
+  fill: color-mix(in srgb, var(--seat) 55%, white);
 }
 
 .arrow {
-  fill: #fffaf0;
+  fill: white;
   stroke: var(--color-ink);
   stroke-width: 4;
 }
 
 .watermark {
   fill: var(--seat);
-  opacity: 0.75;
+  stroke: var(--color-ink);
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
 }
 
 .owner text {
@@ -102,7 +104,7 @@
 }
 
 .count {
-  fill: #fff;
+  fill: white;
   stroke: var(--color-ink);
   stroke-width: 10;
   stroke-linejoin: round;
@@ -120,18 +122,19 @@
   fill: none;
 }
 
+/* Tinta y blanco: no se confunde con el color de ningún jugador. */
 .ringEdge {
   stroke: var(--color-ink);
-  stroke-width: 18;
+  stroke-width: 24;
 }
 
 .ring {
-  stroke: var(--color-focus);
+  stroke: white;
   stroke-width: 10;
 }
 
 .targetRing {
-  stroke: #fff;
+  stroke: white;
   stroke-width: 10;
   stroke-dasharray: 30 20;
 }
@@ -150,21 +153,29 @@
 
 .badge circle,
 .chosenBadge circle {
-  stroke: var(--color-ink);
   stroke-width: 6;
 }
 
 .badge circle {
-  fill: var(--color-focus);
+  fill: var(--color-ink);
+  stroke: white;
 }
 
 .chosenBadge circle {
-  fill: #fff;
+  fill: white;
+  stroke: var(--color-ink);
+}
+
+.badge text {
+  fill: white;
+}
+
+.chosenBadge text {
+  fill: var(--color-ink);
 }
 
 .badge text,
 .chosenBadge text {
-  fill: var(--color-ink);
   font-size: 44px;
   font-weight: 700;
   text-anchor: middle;
