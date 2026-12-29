@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { AnyGameModule } from '../../games/registry';
 import { UPCOMING } from '../upcoming';
-import { appOf, cardsModule, click, configure, heading, person, raceModule, robot } from './toyUi';
+import { appOf, cardsModule, click, configure, person, raceModule, robot } from './toyUi';
 
 /** Elementos a los que se desplazó la página, con las opciones usadas. */
 let scrolls: { target: Element; options: unknown }[];
@@ -25,7 +25,19 @@ const games = () => [raceModule().module, cardsModule().module];
 const h1 = () => screen.getByRole('heading', { level: 1, name: 'Juegos de mesa' });
 const h2 = (name: string) => screen.getByRole('heading', { level: 2, name });
 const jump = () => screen.getByRole('link', { name: 'Ver los juegos' });
-const soon = () => screen.getByRole('region', { name: 'Próximamente' });
+const section = () => screen.getByRole('region', { name: 'Juegos' });
+/** Tarjetas bloqueadas, en el orden en que se ven. */
+const locked = () =>
+  screen.queryAllByRole('article').filter((card) => card.textContent!.includes('Próximamente'));
+const titleOf = (card: HTMLElement) => within(card).getByRole('heading', { level: 3 }).textContent;
+const FOCUSABLE = 'a[href], button, input, select, textarea, [tabindex], [contenteditable], [role="button"], [role="link"]';
+
+/** Jugadores de cada juego según la tabla de CLAUDE.md. */
+const PLAYERS = new Map(
+  [...String(readFileSync('CLAUDE.md', 'utf8')).matchAll(/^\|\s*\d\s*\|\s*`(\w+)`\s*\|[^|]*\|[^|]*\|\s*(\d)(?: a (\d))?\s*\|/gm)].map(
+    (row) => [row[1]!, [Number(row[2]), Number(row[3] ?? row[2])] as const],
+  ),
+);
 const withId = (id: string): AnyGameModule => {
   const { module } = raceModule();
   return { ...module, entry: { ...module.entry, definition: { ...module.entry.definition, id } } };
@@ -42,52 +54,112 @@ describe('portada', () => {
 
   it('"Ver los juegos" desplaza a la sección, mueve el foco y no deja el ancla', () => {
     render(appOf(games()));
-    const section = screen.getByRole('region', { name: 'Para jugar ahora' });
+    const section = screen.getByRole('region', { name: 'Juegos' });
     expect(jump().getAttribute('href')).toBe(`#${section.id}`);
     const notPrevented = fireEvent.click(jump());
     expect(notPrevented).toBe(false);
-    expect(document.activeElement).toBe(h2('Para jugar ahora'));
+    expect(document.activeElement).toBe(h2('Juegos'));
     expect(scrolls.map((s) => s.target)).toEqual([section]);
     // Sin `behavior`: el suave lo pone el CSS, que respeta "menos movimiento".
     expect(scrolls[0]!.options).toBeUndefined();
     expect(window.location.hash).toBe('');
   });
 
-  it('orden: portada, disponibles, próximos', () => {
+  it('orden: portada, juegos, pie; y una sola sección', () => {
     render(appOf(games()));
-    const parts = [
-      h1(),
-      screen.getByRole('region', { name: 'Para jugar ahora' }),
-      soon(),
-    ];
+    const parts = [h1(), section(), screen.getByRole('contentinfo')];
     for (let i = 1; i < parts.length; i++) {
       expect(parts[i - 1]!.compareDocumentPosition(parts[i]!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     }
+    expect(screen.getAllByRole('region')).toEqual([section()]);
+    expect(screen.getAllByRole('heading', { level: 2 })).toEqual([h2('Juegos')]);
+  });
+});
+
+describe('juegos bloqueados', () => {
+  it('son cuatro, dentro de la sección, después de los activos y sin nada que pulsar ni enfocar', () => {
+    render(appOf(games()));
+    expect(locked()).toHaveLength(4);
+    expect(locked().map(titleOf)).toEqual(UPCOMING.map((next) => next.name.es));
+    expect(within(section()).getAllByRole('article').slice(-4)).toEqual(locked());
+    for (const card of locked()) {
+      expect(card.querySelectorAll(FOCUSABLE)).toHaveLength(0);
+      expect(card.parentElement!.matches(FOCUSABLE)).toBe(false);
+    }
   });
 
-  it('"Próximamente" lista todos los anunciados, sin artículos ni controles', () => {
+  it.each([
+    ['es', 'Todavía no disponible. Próximamente…'],
+    ['en', 'Not available yet. Coming soon…'],
+  ] as const)('en "%s": nombre, descripción, aviso y los jugadores de CLAUDE.md', (language, notice) => {
+    localStorage.setItem('web-juegos:language', language);
     render(appOf(games()));
-    expect(within(soon()).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(
-      UPCOMING.map((next) => next.name.es),
-    );
-    for (const next of UPCOMING) expect(within(soon()).getByText(next.description.es)).toBeTruthy();
-    expect(within(soon()).queryAllByRole('article')).toHaveLength(0);
-    expect(within(soon()).queryAllByRole('button')).toHaveLength(0);
-    expect(within(soon()).queryAllByRole('link')).toHaveLength(0);
+    for (const next of UPCOMING) {
+      const card = screen.getByRole('article', { name: next.name[language] });
+      const [min, max] = PLAYERS.get(next.id)!;
+      const players =
+        language === 'es'
+          ? min === max ? `${min} jugadores` : `De ${min} a ${max} jugadores`
+          : min === max ? `${min} players` : `${min} to ${max} players`;
+      expect(within(card).getByText(players), next.id).toBeTruthy();
+      expect(within(card).getByText(next.description[language])).toBeTruthy();
+      expect([...card.querySelectorAll('p')].at(-1)!.textContent, next.id).toBe(notice);
+      expect(card.querySelectorAll(FOCUSABLE)).toHaveLength(0);
+    }
   });
 
   it.each(UPCOMING.map((next) => [next.id, next.name.es]))(
-    'el juego registrado "%s" deja de anunciarse',
+    'el juego registrado "%s" deja de aparecer bloqueado',
     (id, name) => {
       render(appOf([withId(id)]));
-      expect(within(soon()).queryByRole('heading', { name })).toBeNull();
-      expect(within(soon()).getAllByRole('listitem')).toHaveLength(UPCOMING.length - 1);
+      expect(screen.queryByRole('heading', { name })).toBeNull();
+      expect(locked()).toHaveLength(UPCOMING.length - 1);
+      const active = screen.getByRole('article', { name: 'Carrera de prueba' });
+      expect(within(active).getByRole('button', { name: 'Nueva partida' })).toBeTruthy();
     },
   );
 
-  it('con todos los anunciados ya registrados no hay sección "Próximamente"', () => {
+  it('con todos los anunciados ya registrados no queda ninguno bloqueado', () => {
     render(appOf(UPCOMING.map((next) => withId(next.id))));
-    expect(heading('Próximamente')).toBeNull();
+    expect(screen.getAllByRole('article')).toHaveLength(UPCOMING.length);
+    expect(locked()).toHaveLength(0);
+    expect(screen.queryByText(/Próximamente|no disponible/)).toBeNull();
+  });
+
+  it('con el catálogo vacío siguen saliendo', () => {
+    render(appOf([]));
+    expect(locked().map(titleOf)).toEqual(UPCOMING.map((next) => next.name.es));
+  });
+});
+
+describe('pie', () => {
+  const EMAIL = /[\w.+-]+@[\w-]+\.[a-z]{2,}|mailto:/i;
+
+  it.each([
+    ['es', 'NotJofe, perfil de GitHub'],
+    ['en', 'NotJofe, GitHub profile'],
+  ])('en "%s": fuera de main, texto, enlace exacto, nombre accesible y ningún correo', (language, name) => {
+    localStorage.setItem('web-juegos:language', language);
+    render(appOf(games()));
+    const footer = screen.getByRole('contentinfo');
+    // Dentro de <main> un <footer> no es el pie de la página para los lectores de pantalla.
+    expect(screen.getByRole('main').contains(footer), 'el pie está dentro de <main>').toBe(false);
+    expect(footer.textContent).toBe('© 2026 NotJofe');
+    const link = within(footer).getByRole('link', { name });
+    expect(link.getAttribute('href')).toBe('https://github.com/NotJofe');
+    expect(within(footer).getAllByRole('link')).toHaveLength(1);
+    expect(document.body.innerHTML).not.toMatch(EMAIL);
+  });
+
+  it('solo está en la portada', () => {
+    render(appOf(games()));
+    for (const steps of [['Cómo se juega'], ['Nueva partida'], ['Nueva partida', 'Empezar partida']]) {
+      for (const button of steps) fireEvent.click(screen.getAllByRole('button', { name: button })[0]!);
+      expect(screen.queryByRole('contentinfo')).toBeNull();
+      expect(document.body.innerHTML).not.toMatch(EMAIL);
+      click('Volver al catálogo');
+      expect(screen.getAllByRole('contentinfo')).toHaveLength(1);
+    }
   });
 });
 
@@ -99,8 +171,8 @@ describe('foco al entrar en la portada', () => {
   });
 
   const expectAtGames = () => {
-    expect(document.activeElement).toBe(h2('Para jugar ahora'));
-    expect(scrolls.at(-1)?.target).toBe(screen.getByRole('region', { name: 'Para jugar ahora' }));
+    expect(document.activeElement).toBe(h2('Juegos'));
+    expect(scrolls.at(-1)?.target).toBe(screen.getByRole('region', { name: 'Juegos' }));
     expect(scrolls.at(-1)?.options).toEqual({ behavior: 'instant' });
   };
   const first = (name: string) => fireEvent.click(screen.getAllByRole('button', { name })[0]!);
@@ -192,7 +264,7 @@ describe('colores de theme.css', () => {
     ['--color-ink', 'white'], // tarjetas y campos
     ['--color-ink-soft', 'white'], // número de jugadores
     ['--color-ink-soft', '--color-surface'], // etiquetas de campos
-    ['white', '--color-strong'], // "Próximamente"
+    ['white', '--color-strong'],
     ['--color-strong', '--color-surface'], // botón secundario
     ['--color-danger', '--color-surface'], // errores
   ])('%s sobre %s: contraste de 4.5 o más', (text, background) => {

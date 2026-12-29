@@ -1,10 +1,28 @@
 // Camino animado y entradas de la portada, con observadores y medidas simulados.
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { planFor } from '../trailRoute';
 import { appOf, cardsModule, raceModule } from './toyUi';
 
-const WIDTH = 1440;
-const HEIGHT = 2000;
+const HEIGHT = 3000;
+/** Cuatro fichas de siempre y dos más (puestos 4 y 5) que empiezan en la parte baja. */
+const PIECES = 6;
+/** Un golpe del reloj mueve una ficha; cada una se mueve cada 1,8 s. */
+const TICK = 1800 / PIECES;
+
+let width = 1440;
+let gamesHeight = 1600;
+
+/** Medidas como las de Catalog.module.css para `width`. */
+function boxes() {
+  const { mode, cell } = planFor(width);
+  const content = Math.min(width, 1024) - 40;
+  const right = (width + content) / 2;
+  const left = mode === 'stack' ? right - content : right - 5 * cell;
+  const bottom = 68 + (mode === 'stack' ? 3 : 7) * cell;
+  const top = bottom + cell / 2;
+  return { slot: [left, right, 68, bottom] as const, games: [0, width, top, top + gamesHeight] as const };
+}
 
 let scrollY = 0;
 let hidden = false;
@@ -61,19 +79,19 @@ beforeEach(() => {
   motionListeners = [];
   resizers = [];
   watchers = [];
+  width = 1440;
+  gamesHeight = 1600;
   vi.useFakeTimers();
-  vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(WIDTH);
+  vi.spyOn(Element.prototype, 'clientWidth', 'get').mockImplementation(() => width);
   vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(HEIGHT);
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
     switch (this.getAttribute('data-trail')) {
       case 'slot':
-        return rect(809, 1224, 68, 700);
+        return rect(...boxes().slot);
       case 'games':
-        return rect(0, WIDTH, 722, 1500);
-      case 'upcoming':
-        return rect(0, WIDTH, 1500, HEIGHT);
+        return rect(...boxes().games);
       default:
-        return rect(0, WIDTH, 0, HEIGHT);
+        return rect(0, width, 0, HEIGHT);
     }
   });
   Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
@@ -102,7 +120,7 @@ const tick = (ms: number) => act(() => void vi.advanceTimersByTime(ms));
 const trail = () => screen.getByRole('main').querySelector(':scope > div > svg')!;
 const tiles = () => [...trail().querySelectorAll('rect')];
 const pieces = () =>
-  [...trail().querySelectorAll<SVGGElement>('[data-shape]')].map((piece) => piece.style.transform);
+  [...trail().querySelectorAll<SVGGElement>('[data-shape]')].map((piece) => `${piece.style.transform} ${piece.style.opacity}`);
 const items = () => [...document.querySelectorAll<HTMLElement>('[data-deal-item]')];
 const deals = () => items().map((item) => item.dataset.deal);
 const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
@@ -119,18 +137,18 @@ function moved(ms: number) {
 describe('camino animado', () => {
   beforeEach(observers);
 
-  it('dibuja casillas y cuatro fichas, que avanzan de una en una tras la entrada', () => {
+  it('dibuja casillas y seis fichas, que avanzan de una en una tras la entrada', () => {
     render(appOf(list()));
     expect(tiles().length).toBeGreaterThan(20);
-    expect(pieces()).toHaveLength(4);
+    expect(pieces()).toHaveLength(PIECES);
     expect(trail().getAttribute('aria-hidden')).toBe('true');
     expect(placing()).toBe(tiles().length);
     expect(moved(1499), 'se movieron durante la entrada').toBe(0);
     tick(1);
     expect(placing()).toBe(0);
-    expect(moved(449)).toBe(0);
+    expect(moved(TICK - 1)).toBe(0);
     expect(moved(1)).toBe(1);
-    expect(moved(1350)).toBeGreaterThanOrEqual(3);
+    expect(moved(1800 - TICK)).toBe(PIECES - 1);
   });
 
   it('pausar las detiene y reanudar las mueve', () => {
@@ -140,7 +158,7 @@ describe('camino animado', () => {
     click('Pausar animación');
     expect(moved(10_000)).toBe(0);
     click('Reanudar animación');
-    expect(moved(1800)).toBe(4);
+    expect(moved(1800)).toBe(PIECES);
   });
 
   it('se detienen con la pestaña oculta y al salir de la ventana', () => {
@@ -160,14 +178,14 @@ describe('camino animado', () => {
       expect(moved(10_000)).toBe(0);
       back();
       notify();
-      expect(moved(1800)).toBe(4);
+      expect(moved(1800)).toBe(PIECES);
     }
   });
 
   it('con movimiento reducido no hay botón, ni avance, ni entradas', () => {
     reduced = true;
     render(appOf(list()));
-    expect(pieces()).toHaveLength(4);
+    expect(pieces()).toHaveLength(PIECES);
     expect(pauseButton()).toBeNull();
     expect(placing()).toBe(0);
     expect(moved(20_000)).toBe(0);
@@ -191,6 +209,37 @@ describe('camino animado', () => {
     expect(vi.getTimerCount()).toBe(0);
     expect(resizers.length).toBeGreaterThan(0);
     expect(resizers.every((r) => r.disconnected)).toBe(true);
+  });
+});
+
+describe('seis fichas', () => {
+  beforeEach(observers);
+
+  const visible = () =>
+    [...trail().querySelectorAll<SVGGElement>('[data-shape]')]
+      .filter((piece) => piece.style.opacity !== '0')
+      .map((piece) => piece.style.transform);
+  const y = (transform: string) => Number(/,\s*([\d.-]+)px/.exec(transform)![1]);
+  const cases = [320, 390, 768, 832, 1024, 1232, 1440, 2560].flatMap((w) =>
+    [900, 1600, 4000].map((h) => [w, h] as const),
+  );
+
+  it.each(cases)('ancho %i, juegos %i: alguna arranca en la sección y nunca comparten casilla', (w, h) => {
+    width = w;
+    gamesHeight = h;
+    render(appOf(list()));
+    expect(pieces()).toHaveLength(PIECES);
+    const top = boxes().games[2];
+    expect(visible().filter((place) => y(place) > top).length, 'ninguna en la sección de juegos').toBeGreaterThan(0);
+    expect(new Set(pieces().map((p) => p)).size).toBe(PIECES);
+    tick(1500);
+    // Una vuelta completa: cada ficha recorre las casillas más la salida.
+    const steps = (tiles().length + 1) * PIECES;
+    for (let step = 0; step <= steps; step++) {
+      const now = visible();
+      expect(new Set(now).size, `paso ${step}: dos fichas en ${now.join(' | ')}`).toBe(now.length);
+      tick(TICK);
+    }
   });
 });
 
@@ -251,7 +300,7 @@ describe('entradas', () => {
     expect(screen.getByRole('button', { name: 'Reanudar animación' })).toBeTruthy();
     expect(moved(10_000)).toBe(0);
     click('Reanudar animación');
-    expect(moved(1800)).toBe(4);
+    expect(moved(1800)).toBe(PIECES);
   });
 
   it('cambiar de idioma no repite entradas ni reinicia las fichas', () => {
@@ -263,7 +312,7 @@ describe('entradas', () => {
     tick(4500);
     const before = { pieces: pieces(), tiles: tiles(), watchers: watchers.length, deals: deals() };
     const h1 = screen.getByRole('heading', { level: 1 });
-    click('English');
+    fireEvent.click(screen.getByRole('switch'));
     expect(pieces()).toEqual(before.pieces);
     expect(tiles()).toEqual(before.tiles);
     expect(tiles()[0]).toBe(before.tiles[0]);
@@ -273,9 +322,9 @@ describe('entradas', () => {
     expect(items()[0]).toBe(all[0]);
     expect(deals()).toEqual(before.deals);
     expect(screen.getByRole('heading', { level: 1 })).toBe(h1);
-    expect(moved(450), 'el reloj no sigue').toBe(1);
+    expect(moved(TICK), 'el reloj no sigue').toBe(1);
     click('Pause animation');
-    click('Español');
+    fireEvent.click(screen.getByRole('switch'));
     expect(screen.getByRole('button', { name: 'Reanudar animación' })).toBeTruthy();
     expect(moved(5000)).toBe(0);
   });
@@ -288,7 +337,7 @@ describe('entradas', () => {
     expect(deals().every((deal) => deal === undefined)).toBe(true);
     expect(placing()).toBe(0);
     expect(screen.getByRole('main').firstElementChild!.getAttribute('class')).not.toMatch(/entering/);
-    expect(moved(1800), 'las fichas esperan una entrada que no hay').toBe(4);
+    expect(moved(1800), 'las fichas esperan una entrada que no hay').toBe(PIECES);
   });
 });
 

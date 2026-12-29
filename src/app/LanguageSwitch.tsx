@@ -1,35 +1,52 @@
-import { LANGUAGES, useLanguage, type Localized } from '../i18n';
+import { useLanguage } from '../i18n';
 import styles from './LanguageSwitch.module.css';
 import { useTexts } from './texts';
 
-/** Cada idioma se ofrece con su propio nombre, se lea en el idioma que se lea. */
-const NAMES: Localized<string> = { es: 'Español', en: 'English' };
+function SpanishFlag() {
+  return (
+    <svg className={styles.flag} viewBox="0 0 30 20" aria-hidden="true" focusable="false">
+      <path className={styles.red} d="M0 0h30v20H0z" />
+      <path className={styles.yellow} d="M0 5h30v10H0z" />
+      <path className={styles.red} d="M7 7.5h5v3a2.5 2.5 0 0 1-5 0z" />
+    </svg>
+  );
+}
 
-/** Pensado para ir sobre el fondo oscuro de la página. */
+function BritishFlag() {
+  return (
+    <svg className={styles.flag} viewBox="0 0 30 20" aria-hidden="true" focusable="false">
+      <path className={styles.blue} d="M0 0h30v20H0z" />
+      <path className={styles.whiteLine} strokeWidth="4.5" d="M0 0l30 20M30 0L0 20" />
+      <path className={styles.redLine} strokeWidth="1.8" d="M0 0l30 20M30 0L0 20" />
+      <path className={styles.whiteLine} strokeWidth="6.5" d="M15 0v20M0 10h30" />
+      <path className={styles.redLine} strokeWidth="4" d="M15 0v20M0 10h30" />
+    </svg>
+  );
+}
+
+/** Interruptor ES | EN: activado es inglés. Pensado para el fondo oscuro de la página. */
 export function LanguageSwitch({ className }: { className?: string | undefined }) {
   const { language, setLanguage } = useLanguage();
   const t = useTexts();
+  const english = language === 'en';
   return (
-    <div
+    <button
+      type="button"
+      role="switch"
+      aria-checked={english}
+      aria-label={t.languageSwitch}
       className={[styles.switch, className].filter(Boolean).join(' ')}
-      role="group"
-      aria-label={t.languageLabel}
+      onClick={() => setLanguage(english ? 'es' : 'en')}
     >
-      {LANGUAGES.map((option) => (
-        <button
-          key={option}
-          type="button"
-          lang={option}
-          className={styles.option}
-          aria-pressed={option === language}
-          onClick={() => setLanguage(option)}
-        >
-          <span className={styles.check} aria-hidden="true">
-            ✓
-          </span>
-          {NAMES[option]}
-        </button>
-      ))}
-    </div>
+      <span className={styles.thumb} aria-hidden="true" />
+      <span className={styles.side} data-active={!english}>
+        <SpanishFlag />
+        ES
+      </span>
+      <span className={styles.side} data-active={english}>
+        <BritishFlag />
+        EN
+      </span>
+    </button>
   );
 }

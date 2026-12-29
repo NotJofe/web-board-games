@@ -8,7 +8,7 @@ export interface Plan {
   cell: number;
 }
 
-/** Aire entre una casilla y el borde de su sección. */
+/** Aire mínimo entre una casilla y el pie de la sección de juegos. */
 export const GAP = 22;
 
 /** Ancho máximo y relleno lateral de `.inner` en Catalog.module.css. */
@@ -23,14 +23,13 @@ const PADDING = 20;
 export function planFor(width: number): Plan {
   const content = Math.min(width, CONTENT) - 2 * PADDING;
   if (width < 832) {
-    const columns = Math.max(7, Math.round(content / 64));
+    const columns = Math.max(8, Math.round(content / 55));
     return { mode: 'stack', cell: content / columns };
   }
   // Dos casillas y media a la derecha del contenido: la calle y un poco de aire.
   const side = (width - content) / 2;
-  const beside = Math.min(83, side * 0.45);
-  if (beside >= 56) return { mode: 'margin', cell: beside };
-  return { mode: 'split', cell: Math.min(75, content * 0.085) };
+  if (side >= 124) return { mode: 'margin', cell: Math.min(70, side * 0.38) };
+  return { mode: 'split', cell: Math.min(64, content * 0.072) };
 }
 
 export interface Measures {
@@ -39,7 +38,6 @@ export interface Measures {
   /** Hueco reservado en la portada para el comienzo del camino. */
   slot: { left: number; right: number; top: number; bottom: number };
   games: { top: number; bottom: number } | null;
-  upcoming: { top: number } | null;
 }
 
 export interface Tile {
@@ -50,7 +48,11 @@ export interface Tile {
   jump?: boolean;
 }
 
-export function buildRoute({ width, plan, slot, games, upcoming }: Measures): Tile[] {
+/**
+ * El paso es siempre `cell`. La portada deja media casilla bajo el hueco, así la que cruza
+ * a la sección de juegos queda centrada sobre el borde.
+ */
+export function buildRoute({ width, plan, slot, games }: Measures): Tile[] {
   const { mode, cell } = plan;
   if (width <= 0 || cell <= 0 || slot.right <= slot.left) return [];
   const half = cell / 2;
@@ -84,38 +86,50 @@ export function buildRoute({ width, plan, slot, games, upcoming }: Measures): Ti
     serpentine(runs, y, false);
     for (let row = runs * 2 - 1; row < total; row++) add(x(columns - 1), y(row));
   } else {
-    // Cada tramo ocupa dos filas: se usan solo los que caben en el hueco.
-    const runs = Math.min(mode === 'split' ? 4 : 3, Math.max(2, Math.floor(rows / 2)));
-    // Tras el último tramo quedan dos filas: la bajada y el borde de la sección.
-    const y = (row: number) => slot.bottom - half - (runs * 2 - 1 - row) * cell;
+    // `n` tramos ocupan `2n - 1` filas: se usan solo los que caben en el hueco.
+    const runs = Math.min(mode === 'split' ? 4 : 3, Math.max(2, Math.floor((rows + 1) / 2)));
+    const y = (row: number) => slot.bottom - half - (runs * 2 - 2 - row) * cell;
     serpentine(runs, y, true);
-    add(x(0), y(runs * 2 - 1));
   }
+  if (!games) return tiles;
 
-  if (games) {
-    const first = games.top + GAP + half;
-    if (mode === 'margin') {
-      const corner = x(columns - 1);
-      add(corner, first);
-      add(corner + cell, first);
-      const lane = corner + 2 * cell;
-      add(lane, first);
-      // Paso exacto, como en el resto: lo que sobre queda como aire bajo la salida.
-      const steps = Math.max(0, Math.floor((games.bottom - GAP - half - first) / cell));
-      for (let i = 1; i <= steps; i++) add(lane, first + i * cell);
-      exitRight(lane + cell, first + steps * cell);
-    } else {
-      exitRight(x(0), first);
-    }
-  }
-
-  if (upcoming) {
-    const y = upcoming.top + GAP + half;
-    const contentLeft = width - slot.right;
-    const end = mode === 'margin' ? contentLeft + 5 * cell : width * 0.6;
+  /** Fila `n` de la sección de juegos; la 0 es la que pisa el borde. */
+  const row = (n: number) => games.top + n * cell;
+  /** La última que cabe sobre el pie: es la franja bajo las tarjetas. */
+  const last = Math.max(2, Math.floor((games.bottom - GAP - half - games.top) / cell));
+  const contentLeft = width - slot.right;
+  /** Entra por la izquierda desde fuera de la pantalla hasta `to`. */
+  const enterLeft = (to: number, y: number) => {
+    const xs = [to];
+    while (xs[0]! + half > 0) xs.unshift(xs[0]! - cell);
     const start = tiles.length;
-    for (let at = -half; at + half <= end; at += cell) add(at, y);
-    if (tiles[start]) tiles[start].jump = true;
+    for (const at of xs) add(at, y);
+    tiles[start]!.jump = true;
+  };
+  /** Cruza al pie y termina junto al borde derecho del contenido. */
+  const finish = (from: number) => {
+    for (let at = from; at + half <= slot.right + 0.01; at += cell) add(at, row(last));
+  };
+
+  if (mode === 'margin') {
+    const corner = x(columns - 1);
+    add(corner, row(0));
+    add(corner, row(1));
+    add(corner + cell, row(1));
+    const lane = corner + 2 * cell;
+    // Sale y vuelve a entrar a media altura: un margen arriba y el otro abajo.
+    const turn = Math.max(1, Math.round(last / 2));
+    for (let n = 1; n <= turn; n++) add(lane, row(n));
+    exitRight(lane + cell, row(turn));
+    const mirror = width - lane;
+    enterLeft(mirror, row(turn));
+    for (let n = turn + 1; n <= last; n++) add(mirror, row(n));
+    finish(mirror + cell);
+  } else {
+    add(x(0), row(0));
+    exitRight(x(0), row(1));
+    enterLeft(contentLeft + half, row(last));
+    finish(contentLeft + half + cell);
   }
 
   return tiles;

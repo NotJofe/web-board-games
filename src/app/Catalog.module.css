@@ -20,7 +20,7 @@
   /* Mismo ancho y margen que `.inner`: título y tarjetas quedan alineados. */
   max-width: 64rem;
   margin: 0 auto;
-  padding: 1rem 1.25rem var(--gap, 1.25rem);
+  padding: 1rem 1.25rem 1.25rem;
   color: var(--color-on-page);
 }
 
@@ -84,8 +84,13 @@
   flex: 1;
 }
 
+/* Media casilla: la que cruza a los juegos queda centrada sobre el borde. */
+.home[data-mode] .hero {
+  padding-bottom: calc(var(--cell) / 2);
+}
+
 .home[data-mode='stack'] .slot {
-  min-height: calc(var(--cell) * 4);
+  min-height: calc(var(--cell) * 3);
 }
 
 .home[data-mode='split'] .heroBody,
@@ -111,7 +116,8 @@
   margin: 0 0 1rem;
   text-wrap: balance;
   font-family: var(--font-display);
-  font-size: clamp(3.25rem, 11vw, 7rem);
+  /* El mínimo cede con letra grande del navegador en pantallas angostas. */
+  font-size: clamp(min(3.25rem, 16.25vw), 11vw, 7rem);
   font-weight: 700;
   line-height: 0.95;
   overflow-wrap: normal;
@@ -162,15 +168,10 @@
 
   /* Las tarjetas se reparten como cartas sobre la mesa. */
   .dealt[data-deal='in'] {
-    animation: deal 650ms cubic-bezier(0.2, 0.8, 0.3, 1) calc(var(--order) * 130ms) backwards;
+    animation: deal 650ms cubic-bezier(0.2, 0.8, 0.3, 1) calc(min(var(--order), 4) * 125ms) backwards;
   }
 
-  .faded[data-deal='in'] {
-    animation: fade 500ms calc(var(--order) * 90ms) backwards;
-  }
-
-  .dealt[data-deal='waiting'],
-  .faded[data-deal='waiting'] {
+  .dealt[data-deal='waiting'] {
     opacity: 0;
   }
 }
@@ -189,12 +190,6 @@
   }
 }
 
-@keyframes fade {
-  from {
-    opacity: 0;
-  }
-}
-
 .games {
   min-height: 60vh;
   background: var(--color-surface);
@@ -202,35 +197,26 @@
   color-scheme: light;
 }
 
-.upcoming {
-  background: var(--color-strong);
-  color: white;
-}
-
 .inner {
+  --air: clamp(4rem, 10vw, 7rem);
+
   position: relative;
   z-index: 1;
   max-width: 64rem;
   margin: 0 auto;
-  padding: 3rem 1.25rem;
+  padding: var(--air) 1.25rem;
 }
 
-/* Franjas propias del camino arriba de cada sección. */
-.home[data-mode='stack'] .games .inner,
-.home[data-mode='split'] .games .inner,
-.home[data-mode] .upcoming .inner {
-  padding-top: calc(var(--cell) + 2 * var(--gap));
+/* Arriba y abajo de las tarjetas queda sitio para el camino. */
+.home[data-mode] .inner {
+  padding-top: max(var(--air), calc(var(--cell) * 1.5 + var(--gap) * 1.5));
+  padding-bottom: max(var(--air), calc(var(--cell) * 2 + var(--gap) * 3));
 }
 
-/* Con margen, la primera fila va a la derecha del título. */
-.home[data-mode='margin'] .games .inner {
-  padding-top: var(--gap);
-}
-
-.home[data-mode='margin'] .games .sectionTitle {
-  display: flex;
-  align-items: center;
-  min-height: var(--cell);
+/* Sin márgenes, la franja va sobre el título: un poco más de aire entre ambos. */
+.home[data-mode='stack'] .inner,
+.home[data-mode='split'] .inner {
+  padding-top: max(var(--air), calc(var(--cell) * 1.5 + var(--gap) * 2.5));
 }
 
 .sectionTitle {
@@ -305,29 +291,35 @@
   margin-top: auto;
 }
 
-.soon {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
-  column-gap: 2rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+/* Juego anunciado: se apagan el dibujo y el fondo, no el texto. */
+.locked {
+  border: 2px dashed color-mix(in srgb, var(--color-ink-soft) 55%, white);
+  background: color-mix(in srgb, var(--color-surface-alt) 55%, white);
 }
 
-.soon li {
-  padding: 1rem 0;
-  border-top: 2px solid var(--palette-mint);
+.locked .thumbnail {
+  background: color-mix(in srgb, var(--color-ink) 12%, white);
+  filter: grayscale(1);
+  opacity: 0.55;
 }
 
-.soonTitle {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 1.35rem;
-  line-height: 1.2;
+.cardBody .notice {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  margin: auto 0 0;
+  color: var(--color-ink-soft);
+  font-weight: 700;
 }
 
-.soon p {
-  margin: 0.25rem 0 0;
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* Miniaturas. */
@@ -397,4 +389,37 @@
 
 .center {
   fill: var(--color-ink);
+}
+
+.outline {
+  stroke: var(--color-ink);
+  stroke-width: 1.5;
+}
+
+.soil,
+.legs {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.soil {
+  stroke: var(--palette-caramel);
+  stroke-width: 6;
+}
+
+.legs {
+  stroke: var(--color-ink);
+  stroke-width: 2.5;
+}
+
+.leaf {
+  fill: var(--palette-teal);
+  stroke: var(--color-ink);
+  stroke-width: 1.5;
+}
+
+.glass {
+  stroke: var(--color-ink);
+  stroke-width: 3;
+  stroke-linejoin: round;
 }

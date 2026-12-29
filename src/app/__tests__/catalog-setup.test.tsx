@@ -17,6 +17,7 @@ import {
   startGame,
   step,
 } from './toyUi';
+import { UPCOMING } from '../upcoming';
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -37,22 +38,22 @@ const savedSeats = (key: string) =>
   (JSON.parse(localStorage.getItem(key)!) as { match: { seats: object[] } }).match.seats;
 
 describe('catálogo', () => {
-  it('vacío: muestra el título y ningún juego', () => {
+  const announced = UPCOMING.map((next) => next.name.es);
+  const titles = () =>
+    screen.getAllByRole('article').map((a) => within(a).getByRole('heading').textContent);
+
+  it('vacío: muestra el título y solo los juegos bloqueados', () => {
     render(appOf([]));
     expect(heading('Juegos de mesa')).not.toBeNull();
-    expect(screen.queryAllByRole('article')).toHaveLength(0);
-    // Sin juegos, los únicos botones son los dos de idioma.
-    const languages = within(screen.getByRole('group', { name: 'Idioma' })).getAllByRole('button');
-    expect(languages.map((button) => button.getAttribute('lang'))).toEqual(['es', 'en']);
-    expect(screen.queryAllByRole('button')).toEqual(languages);
+    expect(titles()).toEqual(announced);
+    // Sin juegos no hay nada que pulsar salvo el interruptor de idioma.
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
+    expect(screen.getAllByRole('switch')).toHaveLength(1);
   });
 
-  it('con juegos: un artículo por juego, en orden y sin "Continuar partida"', () => {
+  it('con juegos: un artículo por juego, en orden, antes de los bloqueados y sin "Continuar partida"', () => {
     render(appOf([raceModule().module, cardsModule().module]));
-    expect(screen.getAllByRole('article').map((a) => within(a).getByRole('heading').textContent)).toEqual([
-      'Carrera de prueba',
-      'Cartas de prueba',
-    ]);
+    expect(titles()).toEqual(['Carrera de prueba', 'Cartas de prueba', ...announced]);
     expect(article('Carrera de prueba').getByRole('button', { name: 'Nueva partida' })).toBeTruthy();
     expect(continueButton()).toBeNull();
   });

@@ -2,7 +2,8 @@ import { joinNames, useLanguage, type Localized } from '../i18n';
 
 const es = {
   pageTitle: 'Juegos de mesa',
-  languageLabel: 'Idioma',
+  /** Nombre del interruptor: activado significa inglés. */
+  languageSwitch: 'ES EN: idioma en inglés',
   backToCatalog: 'Volver al catálogo',
   howToPlay: 'Cómo se juega',
   bot: 'Bot',
@@ -12,13 +13,15 @@ const es = {
     seeGames: 'Ver los juegos',
     pauseAnimation: 'Pausar animación',
     resumeAnimation: 'Reanudar animación',
-    available: 'Para jugar ahora',
+    available: 'Juegos',
     noGames: 'Todavía estamos preparando la mesa. Pronto habrá juegos para que elijas.',
     players: (min: number, max: number) =>
       min === max ? `${min} jugadores` : `De ${min} a ${max} jugadores`,
     resume: 'Continuar partida',
     newGame: 'Nueva partida',
-    upcoming: 'Próximamente',
+    upcoming: 'Próximamente…',
+    locked: 'Todavía no disponible.',
+    profile: 'perfil de GitHub',
   },
   manual: {
     title: (game: string) => `Cómo se juega: ${game}`,
@@ -81,7 +84,7 @@ const es = {
 
 const en: typeof es = {
   pageTitle: 'Board games',
-  languageLabel: 'Language',
+  languageSwitch: 'ES EN: English language',
   backToCatalog: 'Back to all games',
   howToPlay: 'How to play',
   bot: 'Bot',
@@ -91,12 +94,14 @@ const en: typeof es = {
     seeGames: 'See the games',
     pauseAnimation: 'Pause animation',
     resumeAnimation: 'Resume animation',
-    available: 'Play now',
+    available: 'Games',
     noGames: 'We are still setting the table. There will be games to choose from soon.',
     players: (min, max) => (min === max ? `${min} players` : `${min} to ${max} players`),
     resume: 'Continue game',
     newGame: 'New game',
-    upcoming: 'Coming soon',
+    upcoming: 'Coming soon…',
+    locked: 'Not available yet.',
+    profile: 'GitHub profile',
   },
   manual: {
     title: (game) => `How to play: ${game}`,

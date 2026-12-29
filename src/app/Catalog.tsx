@@ -109,78 +109,83 @@ export function Catalog({
           <h2 ref={heading} id="games-title" tabIndex={-1} className={styles.sectionTitle}>
             {t.home.available}
           </h2>
-          {games.length === 0 ? (
-            <p>{t.home.noGames}</p>
-          ) : (
-            <ul className={styles.cards}>
-              {games.map((game) => {
-                const { id, minPlayers, maxPlayers } = game.entry.definition;
-                const titleId = `game-${id}`;
-                const content = game.content[language];
-                return (
-                  <li key={id} className={styles.dealt} data-deal-item>
-                    <article className={styles.card} aria-labelledby={titleId}>
-                      <Thumbnail id={id} />
-                      <div className={styles.cardBody}>
-                        <h3 id={titleId} className={styles.cardTitle}>
-                          {content.name}
-                        </h3>
-                        <p className={styles.players}>
-                          {t.home.players(minPlayers, maxPlayers)}
-                        </p>
-                        <p>{content.description}</p>
-                        <div className={`${appStyles.row} ${styles.actions}`}>
-                          {saved.has(id) && (
-                            <Button aria-describedby={titleId} onClick={() => onContinue(id)}>
-                              {t.home.resume}
-                            </Button>
-                          )}
-                          <Button
-                            variant={saved.has(id) ? 'secondary' : 'primary'}
-                            aria-describedby={titleId}
-                            onClick={() => onNew(id)}
-                          >
-                            {t.home.newGame}
+          {games.length === 0 && <p>{t.home.noGames}</p>}
+          <ul className={styles.cards}>
+            {games.map((game) => {
+              const { id, minPlayers, maxPlayers } = game.entry.definition;
+              const titleId = `game-${id}`;
+              const content = game.content[language];
+              return (
+                <li key={id} className={styles.dealt} data-deal-item>
+                  <article className={styles.card} aria-labelledby={titleId}>
+                    <Thumbnail id={id} />
+                    <div className={styles.cardBody}>
+                      <h3 id={titleId} className={styles.cardTitle}>
+                        {content.name}
+                      </h3>
+                      <p className={styles.players}>
+                        {t.home.players(minPlayers, maxPlayers)}
+                      </p>
+                      <p>{content.description}</p>
+                      <div className={`${appStyles.row} ${styles.actions}`}>
+                        {saved.has(id) && (
+                          <Button aria-describedby={titleId} onClick={() => onContinue(id)}>
+                            {t.home.resume}
                           </Button>
-                          <Button
-                            variant="secondary"
-                            aria-describedby={titleId}
-                            onClick={() => onManual(id)}
-                          >
-                            {t.howToPlay}
-                          </Button>
-                        </div>
+                        )}
+                        <Button
+                          variant={saved.has(id) ? 'secondary' : 'primary'}
+                          aria-describedby={titleId}
+                          onClick={() => onNew(id)}
+                        >
+                          {t.home.newGame}
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          aria-describedby={titleId}
+                          onClick={() => onManual(id)}
+                        >
+                          {t.howToPlay}
+                        </Button>
                       </div>
-                    </article>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
+                    </div>
+                  </article>
+                </li>
+              );
+            })}
+            {upcoming.map((next) => {
+              const titleId = `game-${next.id}`;
+              return (
+                <li key={next.id} className={styles.dealt} data-deal-item>
+                  <article
+                    className={`${styles.card} ${styles.locked}`}
+                    aria-labelledby={titleId}
+                  >
+                    <Thumbnail id={next.id} />
+                    <div className={styles.cardBody}>
+                      <h3 id={titleId} className={styles.cardTitle}>
+                        {next.name[language]}
+                      </h3>
+                      <p className={styles.players}>
+                        {t.home.players(next.minPlayers, next.maxPlayers)}
+                      </p>
+                      <p>{next.description[language]}</p>
+                      <p className={styles.notice}>
+                        <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true" focusable="false">
+                          <path fill="none" stroke="currentColor" strokeWidth="2" d="M5 7V5a3 3 0 0 1 6 0v2" />
+                          <rect fill="currentColor" x="3" y="7" width="10" height="7.5" rx="1.5" />
+                        </svg>
+                        <span className={styles.hidden}>{t.home.locked} </span>
+                        {t.home.upcoming}
+                      </p>
+                    </div>
+                  </article>
+                </li>
+              );
+            })}
+          </ul>
         </div>
       </section>
-
-      {upcoming.length > 0 && (
-        <section
-          className={styles.upcoming}
-          aria-labelledby="upcoming-title"
-          data-trail="upcoming"
-        >
-          <div className={styles.inner}>
-            <h2 id="upcoming-title" className={styles.sectionTitle}>
-              {t.home.upcoming}
-            </h2>
-            <ul className={styles.soon}>
-              {upcoming.map((next) => (
-                <li key={next.id} className={styles.faded} data-deal-item>
-                  <h3 className={styles.soonTitle}>{next.name[language]}</h3>
-                  <p>{next.description[language]}</p>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-      )}
     </div>
   );
 }

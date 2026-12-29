@@ -1,0 +1,23 @@
+.footer {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: flex-end;
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 2.5rem 1.25rem;
+  color: var(--color-line-soft);
+}
+
+.footer p {
+  margin: 0;
+}
+
+.footer a {
+  display: inline-block;
+  min-height: 44px;
+  padding: 0.625rem 0.25rem;
+  color: var(--color-on-page);
+  font-weight: 700;
+  text-underline-offset: 0.2em;
+}

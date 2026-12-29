@@ -17,18 +17,23 @@ const COLORS = [
   'wine',
 ] as const;
 
-/** Casilla de salida y puesto de cada ficha. */
+/**
+ * Salida y puesto de cada ficha: cuatro en la portada y dos abajo, a una fracción del camino.
+ * Van a la misma velocidad y salen separadas, así que nunca se alcanzan.
+ */
 const TOKENS = [
-  { at: 2, seat: 0 },
-  { at: 7, seat: 2 },
-  { at: 12, seat: 3 },
-  { at: 17, seat: 1 },
+  { start: () => 2, seat: 0 },
+  { start: () => 7, seat: 2 },
+  { start: () => 12, seat: 3 },
+  { start: () => 17, seat: 1 },
+  { start: (count: number) => Math.round(count * 0.72), seat: 4 },
+  { start: (count: number) => Math.round(count * 0.9), seat: 5 },
 ] as const;
 
 /** Un solo reloj: en cada golpe avanza una ficha, así cada una se mueve cada 1,8 s. */
-const TICK_MS = 450;
+const TICK_MS = 300;
 /** Golpes entre un corrimiento de color y el siguiente. */
-const TICKS_PER_SHADE = 8;
+const TICKS_PER_SHADE = 12;
 const INTRO_MS = 1500;
 
 interface Route {
@@ -72,7 +77,7 @@ function useRoute() {
         width,
         height: home.clientHeight,
         cell: plan.cell,
-        tiles: buildRoute({ width, plan, slot, games: box('games'), upcoming: box('upcoming') }),
+        tiles: buildRoute({ width, plan, slot, games: box('games') }),
       };
       setRoute((old) => (JSON.stringify(old) === JSON.stringify(next) ? old : next));
     };
@@ -82,7 +87,7 @@ function useRoute() {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(measure);
     });
-    for (const element of [home, part('slot'), part('games'), part('upcoming')]) {
+    for (const element of [home, part('slot'), part('games')]) {
       if (element) observer.observe(element);
     }
     return () => {
@@ -187,10 +192,10 @@ export function Trail({ moving, intro }: { moving: boolean; intro: boolean }) {
       {route && count > 0 && (
         <>
           <Tiles route={route} shade={Math.floor(tick / TICKS_PER_SHADE)} intro={entering} />
-          {TOKENS.map(({ at, seat }, order) => {
+          {TOKENS.map(({ start, seat }, order) => {
             const moves = Math.floor((tick + TOKENS.length - 1 - order) / TOKENS.length);
             // La posición `count` es la salida: se desvanece en la última casilla.
-            const position = ((at % count) + moves) % (count + 1);
+            const position = ((start(count) % count) + moves) % (count + 1);
             const tile = route.tiles[Math.min(position, count - 1)]!;
             const jumps = position === 0 || tile.jump;
             return (

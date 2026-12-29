@@ -46,22 +46,23 @@ afterEach(() => {
 
 const button = (name: string) => screen.getByRole<HTMLButtonElement>('button', { name });
 const press = (name: string) => fireEvent.click(button(name));
-/** Como una persona: el foco queda en el botón pulsado. */
+const switcher = () => screen.getByRole<HTMLButtonElement>('switch');
+/** Como una persona: el foco queda en el interruptor. Cada llamada debe cambiar de idioma. */
 const choose = (name: 'English' | 'Español') => {
-  const target = button(name);
+  const target = switcher();
+  expect(target.getAttribute('aria-checked'), `ya estaba en ${name}`).toBe(String(name !== 'English'));
   target.focus();
   fireEvent.click(target);
   return target;
 };
 const h1 = () => screen.getByRole('heading', { level: 1 }).textContent;
-const pressed = () =>
-  ['Español', 'English'].map((name) => button(name).getAttribute('aria-pressed'));
+const checked = () => switcher().getAttribute('aria-checked');
 const article = (name: string) => within(screen.getByRole('article', { name }));
 
 /** Todo lo que se lee en la página (texto y nombres accesibles), sin el selector de idioma. */
 function readable(): string {
   const body = document.body.cloneNode(true) as HTMLElement;
-  body.querySelectorAll('[role="group"] button[lang]').forEach((node) => node.remove());
+  body.querySelectorAll('[role="switch"]').forEach((node) => node.remove());
   const labels = [...body.querySelectorAll('[aria-label]')].map((n) => n.getAttribute('aria-label'));
   const text: string[] = [];
   const walk = (node: Node) => {
@@ -79,14 +80,14 @@ const expectNoSpanish = (where: string) =>
 describe('cambiar de idioma', () => {
   const toys = () => [raceModule().module, cardsModule().module];
 
-  it('portada: textos, lang, título, descripción, aria-pressed y se recuerda', () => {
+  it('portada: textos, lang, título, descripción, aria-checked y se recuerda', () => {
     const meta = document.createElement('meta');
     meta.name = 'description';
     document.head.append(meta);
     const list = toys();
     const view = render(appOf(list));
     expect([document.documentElement.lang, document.title]).toEqual(['es', 'Juegos de mesa']);
-    expect(pressed()).toEqual(['true', 'false']);
+    expect(checked()).toBe('false');
     const spanish = meta.content;
     expect(spanish).toContain('navegador');
     expect(readable(), 'el detector de español no detecta nada').toMatch(SPANISH);
@@ -98,14 +99,13 @@ describe('cambiar de idioma', () => {
     expect(document.title).toBe('Board games');
     expect(meta.content).not.toBe(spanish);
     expect(meta.content).toContain('browser');
-    expect(pressed()).toEqual(['false', 'true']);
-    expect(screen.getByRole('group', { name: 'Language' })).toBeTruthy();
+    expect(checked()).toBe('true');
+    expect(screen.getByRole('switch', { name: 'ES EN: English language' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'See the games' })).toBeTruthy();
-    expect(screen.getByRole('region', { name: 'Play now' })).toBeTruthy();
-    const soon = within(screen.getByRole('region', { name: 'Coming soon' }));
+    const section = within(screen.getByRole('region', { name: 'Games' }));
     for (const next of UPCOMING) {
-      expect(soon.getByRole('heading', { name: next.name.en })).toBeTruthy();
-      expect(soon.getByText(next.description.en)).toBeTruthy();
+      expect(section.getByRole('heading', { name: next.name.en })).toBeTruthy();
+      expect(section.getByText(next.description.en)).toBeTruthy();
     }
     const card = article('Carrera de prueba (en)');
     expect(card.getByText('Description of Carrera de prueba')).toBeTruthy();
@@ -116,7 +116,7 @@ describe('cambiar de idioma', () => {
     render(appOf(list));
     expect(h1()).toBe('Board games');
     expect(document.documentElement.lang).toBe('en');
-    expect(pressed()).toEqual(['false', 'true']);
+    expect(checked()).toBe('true');
     meta.remove();
   });
 
@@ -237,6 +237,43 @@ describe('cambiar de idioma', () => {
     choose('English');
     expect(h1()).toBe('Something went wrong');
     expect(button('Start another game')).toBeTruthy();
+  });
+});
+
+describe('interruptor de idioma', () => {
+  it('un solo interruptor ES | EN: nombre, estado, foco y un clic alterna, en todas las pantallas', () => {
+    render(appOf([raceModule().module]));
+    const check = () => {
+      expect(screen.getAllByRole('switch')).toHaveLength(1);
+      for (const [name, state, lang] of [
+        ['ES EN: English language', 'true', 'en'],
+        ['ES EN: idioma en inglés', 'false', 'es'],
+      ] as const) {
+        const before = switcher();
+        before.focus();
+        fireEvent.click(before);
+        expect(switcher(), 'se sustituyó el interruptor').toBe(before);
+        expect(screen.getByRole('switch', { name })).toBe(before);
+        expect(before.getAttribute('aria-checked')).toBe(state);
+        expect(document.documentElement.lang).toBe(lang);
+        expect(document.activeElement).toBe(before);
+        expect(before.textContent).toBe('ESEN');
+      }
+      const flags = [...switcher().querySelectorAll('svg')];
+      expect(flags).toHaveLength(2);
+      expect(flags.map((flag) => [flag.getAttribute('aria-hidden'), flag.getAttribute('focusable')])).toEqual([
+        ['true', 'false'],
+        ['true', 'false'],
+      ]);
+    };
+    check();
+    press('Cómo se juega');
+    check();
+    press('Volver al catálogo');
+    press('Nueva partida');
+    check();
+    press('Empezar partida');
+    check();
   });
 });
 

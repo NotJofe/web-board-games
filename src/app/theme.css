@@ -12,6 +12,11 @@
   --palette-red: #ae2012;
   --palette-wine: #9b2226;
 
+  /* Solo para las banderas del selector de idioma. */
+  --flag-red: #c60b1e;
+  --flag-yellow: #ffc400;
+  --flag-blue: #012169;
+
   /* Por función. */
   --color-page: var(--palette-ink);
   --color-surface: color-mix(in srgb, var(--palette-mint) 12%, white);

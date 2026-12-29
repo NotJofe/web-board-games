@@ -6,6 +6,7 @@ import { LanguageProvider, useLanguage, type Localized } from '../i18n';
 import styles from './app.module.css';
 import { Catalog } from './Catalog';
 import { ErrorBoundary } from './ErrorBoundary';
+import { Footer } from './Footer';
 import { LanguageSwitch } from './LanguageSwitch';
 import { ManualText } from './ManualText';
 import { ScreenTitle } from './ScreenTitle';
@@ -133,11 +134,14 @@ function Screens({ games }: { games: readonly AnyGameModule[] }) {
   }
 
   return (
-    <main className={onHome ? undefined : styles.page}>
-      <ErrorBoundary fallback={<PageError />}>{content}</ErrorBoundary>
-      {/* La portada coloca el suyo. */}
-      {!onHome && <LanguageSwitch className={styles.language} />}
-    </main>
+    <>
+      <main className={onHome ? undefined : styles.page}>
+        <ErrorBoundary fallback={<PageError />}>{content}</ErrorBoundary>
+        {/* La portada coloca el suyo. */}
+        {!onHome && <LanguageSwitch className={styles.language} />}
+      </main>
+      {onHome && <Footer />}
+    </>
   );
 }
 
