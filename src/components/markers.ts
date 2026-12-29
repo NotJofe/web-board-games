@@ -10,5 +10,9 @@ export const MARKERS = [
 
 export function markerFor(seatIndex: number) {
   const index = Math.max(0, seatIndex) % MARKERS.length;
-  return { ...MARKERS[index]!, color: `var(--color-player-${index + 1})` };
+  return {
+    ...MARKERS[index]!,
+    color: `var(--color-player-${index + 1})`,
+    onColor: `var(--color-on-player-${index + 1})`,
+  };
 }

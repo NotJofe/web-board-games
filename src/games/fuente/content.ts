@@ -30,16 +30,79 @@ export const fuenteContent: Localized<GameContent> = {
       },
       {
         title: 'Los platos',
-        paragraphs: [
-          'Nigiri: vale 2 puntos cada uno. Ejemplo: 3 nigiris valen 6 puntos.',
-          'Salsa de soja: sola no vale nada. Cada salsa suma 2 puntos a cada uno de tus nigiris. Ejemplo: 2 salsas y 2 nigiris dan 4 por los nigiris y 8 por las salsas, en total 12.',
-          'Tempura: hay de langostino y de verdura. Cada pareja, una de cada clase, vale 8 puntos; las sueltas valen 0. Ejemplo: 3 de langostino y 1 de verdura forman una pareja: 8 puntos.',
-          'Maki: cuentan las piezas, no las cartas. Ejemplo: un maki de 3 piezas y otro de 2 suman 5 piezas.',
-          'Premio de maki: quien tenga más piezas gana 8 puntos. Con 3 o más personas, quien sigue gana 4. Si empatan en el primero, cada empatado recibe 4 y no hay segundo premio. Si empatan en el segundo, cada uno recibe 2. Con 2 personas solo hay primer premio, y sin piezas no se gana nada. Ejemplo: con 7, 5 y 2 piezas, 8 puntos para el de 7 y 4 para el de 5.',
-          'Jengibre: vale 1 punto por cada otro tipo de plato en tu mesa. Los tipos son nigiri, salsa, maki, tempura, pez globo y mochi, y suma como máximo 6. Un tipo cuenta aunque sus platos valgan 0: una salsa sin nigiri también cuenta.',
-          'Solo cuenta un jengibre por ronda; los demás valen 0. Ejemplo: con nigiri, maki y mochi son 3 puntos, aunque tengas dos jengibres.',
-          'Pez globo: con uno en tu mesa vale 5 puntos. Con dos o más, cada uno resta 1: con 2 restan 2 y con 3 restan 3.',
-          'Mochi: no puntúa durante la ronda. Se guarda y cuenta al final de la partida. También cuenta como tipo para el jengibre de la ronda en que lo tomaste.',
+        paragraphs: ['Estos son los platos y lo que valen. Los dibujos muestran cada carta.'],
+        entries: [
+          {
+            name: 'Nigiri',
+            icons: ['nigiri'],
+            text: 'Cada nigiri vale 2 puntos.',
+            examples: [{ icons: ['nigiri', 'nigiri', 'nigiri'], result: '6 puntos' }],
+          },
+          {
+            name: 'Salsa de soja',
+            icons: ['soySauce'],
+            text: 'Sola no vale nada. Cada salsa suma 2 puntos a cada uno de tus nigiris.',
+            examples: [
+              { icons: ['soySauce'], result: '0 puntos' },
+              {
+                icons: ['nigiri', 'nigiri', 'soySauce', 'soySauce'],
+                result: '12 puntos en total',
+              },
+            ],
+          },
+          {
+            name: 'Tempura',
+            icons: ['shrimpTempura', 'vegetableTempura'],
+            text: 'Cada pareja, una de langostino y una de verdura, vale 8 puntos. Las sueltas valen 0.',
+            examples: [
+              { icons: ['shrimpTempura', 'vegetableTempura'], result: '8 puntos' },
+              {
+                icons: ['shrimpTempura', 'shrimpTempura', 'shrimpTempura', 'vegetableTempura'],
+                result: '8 puntos en total',
+              },
+            ],
+          },
+          {
+            name: 'Maki',
+            icons: ['maki2', 'maki3'],
+            text: 'Cuentan las piezas, no las cartas. Quien tenga más piezas gana 8 puntos, y con 3 o más personas quien sigue gana 4. Si empatan en el primero, cada uno recibe 4 y no hay segundo premio; si empatan en el segundo, cada uno recibe 2. Con 2 personas solo hay primer premio, y sin piezas no se gana nada.',
+            examples: [{ icons: ['maki3', 'maki2'], result: '5 piezas' }],
+          },
+          {
+            name: 'Jengibre',
+            icons: ['ginger'],
+            text: 'Vale 1 punto por cada otro tipo de plato en tu mesa, hasta 6: nigiri, salsa, maki, tempura, pez globo y mochi. Cada tipo cuenta aunque sus platos valgan 0, y las dos clases de tempura cuentan como un solo tipo, igual que las dos de maki. Solo cuenta un jengibre por ronda; los demás valen 0.',
+            examples: [
+              {
+                icons: ['ginger', 'nigiri', 'maki2', 'mochi'],
+                result: '3 puntos por el jengibre',
+              },
+              {
+                icons: ['ginger', 'ginger', 'nigiri', 'maki2', 'mochi'],
+                result: '3 puntos por los dos jengibres',
+              },
+            ],
+          },
+          {
+            name: 'Pez globo',
+            icons: ['pufferfish'],
+            text: 'Si tienes uno solo, vale 5 puntos. Si tienes dos o más, cada uno resta 1, así que el total puede ser negativo.',
+            examples: [
+              { icons: ['pufferfish'], result: '5 puntos' },
+              { icons: ['pufferfish', 'pufferfish'], result: '−2 puntos' },
+            ],
+          },
+          {
+            name: 'Mochi',
+            icons: ['mochi'],
+            text: 'No puntúa durante la ronda. Al final de la partida, cada uno vale 1 punto, y quien tenga más suma 6 (3 para cada empatado). También cuenta como tipo para el jengibre de la ronda en que lo tomaste.',
+            examples: [
+              {
+                icons: ['mochi', 'mochi', 'mochi'],
+                result: '3 puntos, o 9 si tienes más que nadie',
+              },
+            ],
+          },
         ],
       },
       {
@@ -87,16 +150,79 @@ export const fuenteContent: Localized<GameContent> = {
       },
       {
         title: 'The dishes',
-        paragraphs: [
-          'Nigiri: worth 2 points each. Example: 3 nigiri are worth 6 points.',
-          'Soy sauce: worth nothing on its own. Each soy sauce adds 2 points to each of your nigiri. Example: 2 soy sauces and 2 nigiri give 4 for the nigiri and 8 for the soy sauces, 12 in total.',
-          'Tempura: shrimp or vegetable. Each pair, one of each, is worth 8 points; single ones are worth 0. Example: 3 shrimp and 1 vegetable make one pair: 8 points.',
-          'Maki: count pieces, not cards. Example: a 3-piece maki and a 2-piece maki make 5 pieces.',
-          'Maki prize: the most pieces wins 8 points. With 3 or more people, second place gets 4. A tie for first gives 4 to each tied person, and there is no second prize. A tie for second gives 2 to each. With 2 people there is only the first prize, and with no pieces nothing is won. Example: with 7, 5 and 2 pieces, 8 points for the 7 and 4 for the 5.',
-          'Ginger: 1 point for each other kind of dish on your table. The kinds are nigiri, soy sauce, maki, tempura, pufferfish and mochi, and it scores at most 6. A kind counts even if its dishes are worth 0: a soy sauce without nigiri still counts.',
-          'Only one ginger counts per round; the others are worth 0. Example: with nigiri, maki and mochi it is 3 points, even if you have two ginger.',
-          'Pufferfish: with one on your table, it is worth 5 points. With two or more, each one costs 1 point: 2 cost 2 and 3 cost 3.',
-          'Mochi: it does not score during the round. It is kept and counts at the end of the game. It also counts as a kind for your ginger in the round you took it.',
+        paragraphs: ['These are the dishes and what they are worth. The drawings show each card.'],
+        entries: [
+          {
+            name: 'Nigiri',
+            icons: ['nigiri'],
+            text: 'Each nigiri is worth 2 points.',
+            examples: [{ icons: ['nigiri', 'nigiri', 'nigiri'], result: '6 points' }],
+          },
+          {
+            name: 'Soy sauce',
+            icons: ['soySauce'],
+            text: 'Alone, it is worth nothing. Each soy sauce adds 2 points to each of your nigiri.',
+            examples: [
+              { icons: ['soySauce'], result: '0 points' },
+              {
+                icons: ['nigiri', 'nigiri', 'soySauce', 'soySauce'],
+                result: '12 points in total',
+              },
+            ],
+          },
+          {
+            name: 'Tempura',
+            icons: ['shrimpTempura', 'vegetableTempura'],
+            text: 'Each pair, one shrimp and one vegetable, is worth 8 points. Single ones are worth 0.',
+            examples: [
+              { icons: ['shrimpTempura', 'vegetableTempura'], result: '8 points' },
+              {
+                icons: ['shrimpTempura', 'shrimpTempura', 'shrimpTempura', 'vegetableTempura'],
+                result: '8 points in total',
+              },
+            ],
+          },
+          {
+            name: 'Maki',
+            icons: ['maki2', 'maki3'],
+            text: 'Count pieces, not cards. The player with the most pieces gets 8 points, and with 3 or more people the next one gets 4. If there is a tie for first, each tied player gets 4 and there is no second prize; if there is a tie for second, each gets 2. With 2 people there is only the first prize, and with no pieces nothing is won.',
+            examples: [{ icons: ['maki3', 'maki2'], result: '5 pieces' }],
+          },
+          {
+            name: 'Ginger',
+            icons: ['ginger'],
+            text: 'It is worth 1 point for each other kind of dish on your table, up to 6: nigiri, soy sauce, maki, tempura, pufferfish and mochi. Every one of them counts even if its dishes are worth 0, and the two tempura varieties count as one, just like the two maki sizes. Only one ginger counts per round; the others are worth 0.',
+            examples: [
+              {
+                icons: ['ginger', 'nigiri', 'maki2', 'mochi'],
+                result: '3 points from the ginger',
+              },
+              {
+                icons: ['ginger', 'ginger', 'nigiri', 'maki2', 'mochi'],
+                result: '3 points from both ginger',
+              },
+            ],
+          },
+          {
+            name: 'Pufferfish',
+            icons: ['pufferfish'],
+            text: 'If you have only one, it is worth 5 points. If you have two or more, each one subtracts 1, so the total can be negative.',
+            examples: [
+              { icons: ['pufferfish'], result: '5 points' },
+              { icons: ['pufferfish', 'pufferfish'], result: '−2 points' },
+            ],
+          },
+          {
+            name: 'Mochi',
+            icons: ['mochi'],
+            text: 'It does not score during the round. At the end of the game, each one is worth 1 point, and whoever has the most adds 6 (3 each if tied). It also counts as a kind for the ginger in the round you took it.',
+            examples: [
+              {
+                icons: ['mochi', 'mochi', 'mochi'],
+                result: '3 points, or 9 if you have more than anyone else',
+              },
+            ],
+          },
         ],
       },
       {

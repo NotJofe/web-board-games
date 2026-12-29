@@ -40,6 +40,14 @@
   --color-player-5: var(--palette-ink);
   --color-player-6: var(--palette-teal);
 
+  /* Texto sobre cada color de puesto (contraste de 4,5:1 o más). */
+  --color-on-player-1: white;
+  --color-on-player-2: white;
+  --color-on-player-3: var(--palette-ink);
+  --color-on-player-4: var(--palette-ink);
+  --color-on-player-5: white;
+  --color-on-player-6: var(--palette-ink);
+
   --font-display: 'Bahnschrift', 'DIN Alternate', 'Avenir Next', 'Segoe UI', system-ui, sans-serif;
   --font-text: system-ui, 'Segoe UI', sans-serif;
 

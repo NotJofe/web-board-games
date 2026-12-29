@@ -43,8 +43,12 @@ const takeButton = () => byText(/^Tomar /);
 const finished = () => byText(/^Revancha$/) !== null;
 const lastMove = () => screen.queryByText(/^Última jugada/)?.textContent ?? null;
 const boardShown = () => document.querySelector('section[aria-label="Tablero"]') !== null;
-/** Platos dibujados en la mesa de juego. */
-const dishes = () => document.querySelectorAll('main [data-dish]').length;
+/** Platos dibujados en la mesa de juego, sin las fichas genéricas de "Cómo se juega". */
+const dishes = () =>
+  [...document.querySelectorAll('main [data-dish]')].filter(
+    (node) =>
+      node.closest('details')?.querySelector(':scope > summary')?.textContent !== 'Cómo se juega',
+  ).length;
 const names = (cards: Card[]) => cards.map((c) => cardTexts.es[c.kind].name);
 
 function pick(index = 0) {

@@ -3,7 +3,15 @@ import { describe, expect, it } from 'vitest';
 import type { Seat } from '../../../engine';
 import type { Language } from '../../../i18n';
 import type { GameContent } from '../../registry';
-import { DECK_COMPOSITION, HAND_SIZE_BY_COUNT, type CardKind, type FuenteEvent } from '..';
+import {
+  DECK_COMPOSITION,
+  HAND_SIZE_BY_COUNT,
+  makiPieces,
+  mochiPoints,
+  scoreTables,
+  type CardKind,
+  type FuenteEvent,
+} from '..';
 import { cardTexts, describeFuenteEvent, fuenteContent } from '../content';
 
 const NAMES = ['Ana', 'Beto', 'Caro', 'Dani', 'Eli'];
@@ -88,10 +96,17 @@ describe('describeFuenteEvent (R33)', () => {
 
 const all = (content: GameContent) => [
   content.name, content.description, content.goal,
-  ...content.manual.flatMap((s) => [s.title, ...s.paragraphs]),
+  ...content.manual.flatMap((s) => [
+    s.title,
+    ...s.paragraphs,
+    ...(s.entries ?? []).flatMap((e) => [
+      `${e.name}: ${e.text}`,
+      ...(e.examples ?? []).map((x) => x.result),
+    ]),
+  ]),
 ];
 const WORDS: Record<string, number> = {
-  two: 2, three: 3, four: 4, five: 5, six: 6, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6,
+  two: 2, three: 3, four: 4, five: 5, six: 6, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, both: 2,
 };
 const numbers = (text: string) =>
   [...text.toLowerCase().matchAll(/\d+|[a-z]+/g)]
@@ -119,15 +134,15 @@ describe('manual', () => {
     const must =
       language === 'es'
         ? [/de 2 a 5 personas/i, /3 rondas/, /112 cartas, de 7 tipos/, /8 cartas si son 2 o 3 personas, o de 7 si son 4 o 5/,
-           /rondas 1 y 3 pasa a la siguiente.*en la 2, a la anterior/, /Nigiri: vale 2/, /suma 2 puntos a cada uno/,
+           /rondas 1 y 3 pasa a la siguiente.*en la 2, a la anterior/, /Cada nigiri vale 2/, /suma 2 puntos a cada uno/,
            /vale 8 puntos/, /más piezas gana 8 puntos.*quien sigue gana 4.*recibe 4 y no hay segundo.*recibe 2/,
-           /como máximo 6/, /Solo cuenta un jengibre/, /con uno en tu mesa vale 5.*cada uno resta 1/i,
+           /hasta 6/, /Solo cuenta un jengibre/, /si tienes uno solo, vale 5.*cada uno resta 1/i,
            /cada mochi suma 1 punto/, /más mochis suma 6.*cada una suma 3.*nadie tiene mochis/s,
            /empate, gana quien tenga más mochis/]
         : [/Two to five people/i, /3 rounds/, /112 cards, which show 7 kinds/, /8 cards with 2 or 3 people, or 7 cards with 4 or 5/,
-           /rounds 1 and 3 it passes to the next.*in round 2, to the previous/, /Nigiri: worth 2/, /adds 2 points to each/,
-           /worth 8 points/, /most pieces wins 8 points.*second place gets 4.*gives 4 to each.*no second prize.*gives 2/,
-           /at most 6/, /Only one ginger/, /with one on your table, it is worth 5.*each one costs 1/i,
+           /rounds 1 and 3 it passes to the next.*in round 2, to the previous/, /Each nigiri is worth 2/, /adds 2 points to each/,
+           /worth 8 points/, /most pieces gets 8 points.*next one gets 4.*gets 4 and there is no second prize.*gets 2/,
+           /up to 6/, /Only one ginger/, /only one, it is worth 5.*each one subtracts 1/i,
            /each mochi is worth 1 point/, /most mochi gets 6.*each gets 3.*nobody has mochi/s,
            /tie, the person with more mochi wins/];
     for (const pattern of must) expect(text).toMatch(pattern);
@@ -138,6 +153,64 @@ describe('manual', () => {
   it('sin nombres comerciales ni platos del juego de referencia', () => {
     const text = JSON.stringify([fuenteContent, cardTexts]);
     expect(text).not.toMatch(/sushi[\s-]*go|gamewright|sashimi|wasabi|dumpling|pudding|pud[ií]n|chopstick|palillos/i);
+  });
+});
+
+describe('fichas del manual', () => {
+  const entriesOf = (language: Language) =>
+    fuenteContent[language].manual.flatMap((s) => s.entries ?? []);
+  const KINDS = Object.keys(DECK_COMPOSITION).sort();
+
+  it.each(['es', 'en'] as const)('%s: las 9 cartas tienen dibujo y no hay ids ajenos (R5)', (language) => {
+    const entries = entriesOf(language);
+    expect([...new Set(entries.flatMap((e) => e.icons))].sort()).toEqual(KINDS);
+    const used = entries.flatMap((e) => [
+      ...e.icons,
+      ...(e.examples ?? []).flatMap((x) => [...x.icons]),
+    ]);
+    expect(used.filter((id) => !KINDS.includes(id))).toEqual([]);
+  });
+
+  it('mismos dibujos, ejemplos y números en los dos idiomas', () => {
+    const shape = (language: Language) =>
+      entriesOf(language).map((e) => ({
+        icons: e.icons,
+        numbers: numbers(e.text),
+        examples: (e.examples ?? []).map((x) => ({
+          icons: x.icons,
+          numbers: numbers(x.result.replace('−', '-')),
+        })),
+      }));
+    expect(shape('en')).toEqual(shape('es'));
+  });
+
+  /** Lo que dan las reglas para las cartas dibujadas, según la ficha en la que están. */
+  function compute(first: CardKind, icons: readonly string[]): number | number[] {
+    const table = icons.map((kind, id) => ({ id, kind: kind as CardKind }));
+    const score = scoreTables(['a', 'b'], { a: table, b: [] }).a!;
+    if (first === 'nigiri') return score.points.nigiri;
+    if (first === 'maki2') return makiPieces(table);
+    if (first === 'ginger') return score.points.ginger;
+    // R23: los dos casos, sin premio (otra persona tiene más) y con él (más que nadie).
+    if (first === 'mochi') {
+      const n = icons.length;
+      return [mochiPoints([n, n + 1])[0]!, mochiPoints([n, 0])[0]!];
+    }
+    return score.roundPoints;
+  }
+
+  it.each(['es', 'en'] as const)('%s: cada ejemplo da lo que dicen las reglas (R13 a R23)', (language) => {
+    const got: string[] = [];
+    const want: string[] = [];
+    for (const entry of entriesOf(language)) {
+      for (const example of entry.examples ?? []) {
+        const label = `${entry.name} [${example.icons.join(' ')}]`;
+        got.push(`${label} = ${example.result.replace('−', '-').match(/-?\d+/g)?.join()}`);
+        want.push(`${label} = ${compute(entry.icons[0] as CardKind, example.icons)}`);
+      }
+    }
+    expect(got.length).toBeGreaterThan(0);
+    expect(got).toEqual(want);
   });
 });
 

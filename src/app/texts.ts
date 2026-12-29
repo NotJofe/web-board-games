@@ -26,6 +26,8 @@ const es = {
   manual: {
     title: (game: string) => `Cómo se juega: ${game}`,
     goal: 'Objetivo',
+    /** Equivalente escrito de un ejemplo dibujado. */
+    example: (pieces: string, result: string) => `Ejemplo: ${pieces} = ${result}`,
   },
   setup: {
     title: (game: string) => `Nueva partida: ${game}`,
@@ -106,6 +108,7 @@ const en: typeof es = {
   manual: {
     title: (game) => `How to play: ${game}`,
     goal: 'Goal',
+    example: (pieces, result) => `Example: ${pieces} = ${result}`,
   },
   setup: {
     title: (game) => `New game: ${game}`,

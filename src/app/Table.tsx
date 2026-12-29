@@ -318,7 +318,7 @@ function TableContent({ game, initialMatch, onRematch, onBack }: TableProps) {
 
       <details className={`${styles.quiet} ${styles.manual}`}>
         <summary>{t.howToPlay}</summary>
-        <ManualText content={content} />
+        <ManualText game={game} />
       </details>
     </div>
   );

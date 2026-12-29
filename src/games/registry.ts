@@ -7,15 +7,33 @@ import { laddersBot } from './escaleras/bot';
 import { describeLaddersEvent, laddersContent } from './escaleras/content';
 import { LaddersBoard } from './escaleras/ui/LaddersBoard';
 import { fuenteGame } from './fuente';
-import type { FuenteMove, FuenteState, FuenteView } from './fuente';
+import type { CardKind, FuenteMove, FuenteState, FuenteView } from './fuente';
 import { fuenteEasyBot, fuenteNormalBot } from './fuente/bot';
-import { describeFuenteEvent, fuenteContent } from './fuente/content';
+import { cardTexts, describeFuenteEvent, fuenteContent } from './fuente/content';
 import { FuenteBoard } from './fuente/ui/FuenteBoard';
+import { FuenteManualIcon } from './fuente/ui/ManualIcon';
 import { ludoGame } from './ludo';
 import type { LudoMove, LudoState, LudoView } from './ludo';
 import { ludoEasyBot, ludoNormalBot } from './ludo/bot';
 import { describeLudoEvent, ludoContent } from './ludo/content';
 import { LudoBoard } from './ludo/ui/LudoBoard';
+
+/** Ficha del manual para una pieza o carta: se ve con su dibujo junto al nombre. */
+export interface ManualEntry {
+  name: string;
+  /** Dibujos que acompañan al nombre: ids que entiende `ManualIcon` del juego. */
+  icons: readonly string[];
+  text: string;
+  /** Ejemplos dibujados: estas piezas dan este resultado. */
+  examples?: readonly { icons: readonly string[]; result: string }[];
+}
+
+export interface ManualSection {
+  title: string;
+  paragraphs: readonly string[];
+  /** Van después de los párrafos. */
+  entries?: readonly ManualEntry[];
+}
 
 /** Textos comunes a todos los juegos, en un idioma. Los escribe cada `content.ts`. */
 export interface GameContent {
@@ -23,7 +41,7 @@ export interface GameContent {
   /** Una frase para el catálogo. */
   description: string;
   goal: string;
-  manual: readonly { title: string; paragraphs: readonly string[] }[];
+  manual: readonly ManualSection[];
 }
 
 /** Lo único que recibe un tablero. Nunca la partida ni el estado completo. */
@@ -51,6 +69,10 @@ export interface GameModule<
   entry: GameEntry<State, Move, View>;
   content: Localized<GameContent>;
   Board(props: BoardProps<View, Move>): ReactNode;
+  /** Dibujo decorativo para las fichas del manual. Hace falta si `manual` usa `entries`. */
+  ManualIcon?(props: { id: string }): ReactNode;
+  /** Nombre de ese dibujo, para quien usa lector de pantalla. */
+  manualIconName?(id: string, language: Language): string;
   /** Pausa antes de cada jugada de un bot, en ms. Si falta, la de la mesa. */
   botPauseMs?: number;
   /**
@@ -88,6 +110,8 @@ const fuente: GameModule<FuenteState, FuenteMove, FuenteView> = {
   entry: { definition: fuenteGame, bots: { normal: fuenteNormalBot, easy: fuenteEasyBot } },
   content: fuenteContent,
   Board: FuenteBoard,
+  ManualIcon: FuenteManualIcon,
+  manualIconName: (id, language) => cardTexts[language][id as CardKind].name,
   // Todos los bots eligen en cada vuelta: con 4 son 1,8 s de espera por elección.
   botPauseMs: 450,
   describeEvent: (event, seats, _viewer, language) => describeFuenteEvent(event, seats, language),

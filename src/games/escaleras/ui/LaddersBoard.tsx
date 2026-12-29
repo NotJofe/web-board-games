@@ -1,8 +1,8 @@
 import { memo, useId } from 'react';
 import { GOAL, LADDERS, SNAKES, type LaddersMove, type LaddersView } from '..';
-import { Button } from '../../../components/Button';
 import { Die } from '../../../components/Die';
 import { Token } from '../../../components/Token';
+import { TurnButton } from '../../../components/TurnButton';
 import { ignoreRepeat, usePressLock } from '../../../components/usePressLock';
 import type { BoardProps } from '../../registry';
 import { CELL, corner, SIZE, START_HEIGHT, tokenSpot } from './geometry';
@@ -130,14 +130,15 @@ export function LaddersBoard({
           value={lastRoll?.type === 'rolled' ? lastRoll.value : null}
           rolling={frame !== null}
         />
-        <Button
+        <TurnButton
+          seatIndex={view.current === null ? null : seats.findIndex((s) => s.id === view.current)}
           className={styles.roll}
           aria-disabled={!move}
           onClick={roll}
           onKeyDown={ignoreRepeat}
         >
           {t.roll}
-        </Button>
+        </TurnButton>
         <p className={styles.hint}>
           {view.current === null
             ? frame

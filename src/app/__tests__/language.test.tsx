@@ -468,7 +468,7 @@ describe('cambiar de idioma a mitad de partida', () => {
 
 const NUMBER_WORDS: Record<string, number> = {
   two: 2, three: 3, four: 4, five: 5, six: 6,
-  dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, seises: 6,
+  dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, seises: 6, both: 2,
 };
 /** Cifras y números escritos, ordenados. "uno/una/one" se omite: suele ser artículo. */
 const numbers = (text: string) =>
@@ -481,7 +481,15 @@ const texts = (content: GameContent) => [
   content.name,
   content.description,
   content.goal,
-  ...content.manual.flatMap((section) => [section.title, ...section.paragraphs]),
+  ...content.manual.flatMap((section) => [
+    section.title,
+    ...section.paragraphs,
+    ...(section.entries ?? []).flatMap((entry) => [
+      entry.name,
+      entry.text,
+      ...(entry.examples ?? []).map((example) => example.result),
+    ]),
+  ]),
 ];
 
 describe.each(games.map((game): [string, AnyGameModule] => [game.entry.definition.id, game]))(
@@ -490,7 +498,14 @@ describe.each(games.map((game): [string, AnyGameModule] => [game.entry.definitio
     const { es, en } = game.content;
 
     it('mismas secciones y párrafos', () => {
-      const shape = (content: GameContent) => content.manual.map((s) => s.paragraphs.length);
+      const shape = (content: GameContent) =>
+        content.manual.map((s) => ({
+          paragraphs: s.paragraphs.length,
+          entries: (s.entries ?? []).map((e) => ({
+            icons: e.icons,
+            examples: (e.examples ?? []).map((x) => x.icons),
+          })),
+        }));
       expect(shape(en)).toEqual(shape(es));
     });
 

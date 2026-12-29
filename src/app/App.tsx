@@ -96,7 +96,7 @@ function Screens({ games }: { games: readonly AnyGameModule[] }) {
     content = (
       <article className={styles.panel}>
         <ScreenTitle>{t.manual.title(game.content[language].name)}</ScreenTitle>
-        <ManualText content={game.content[language]} />
+        <ManualText game={game} />
         <Button onClick={toCatalog}>{t.backToCatalog}</Button>
       </article>
     );

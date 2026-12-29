@@ -22,6 +22,7 @@ import { Button } from '../../../components/Button';
 import { Die } from '../../../components/Die';
 import { prefersReducedMotion } from '../../../components/reducedMotion';
 import { Token } from '../../../components/Token';
+import { TurnButton } from '../../../components/TurnButton';
 import { useLogAnimation } from '../../../components/useLogAnimation';
 import { ignoreRepeat, usePressLock } from '../../../components/usePressLock';
 import type { BoardProps } from '../../registry';
@@ -321,15 +322,16 @@ export function LudoBoard({ view, seats, legalMoves, onMove }: BoardProps<LudoVi
             value={view.lastRoll?.value ?? null}
             rolling={frame?.rolling === true}
           />
-          <Button
+          <TurnButton
             ref={rollButton}
+            seatIndex={view.current === null ? null : seatOf(view.current)}
             className={styles.roll}
             aria-disabled={!rollMove}
             onClick={() => press(rollMove)}
             onKeyDown={ignoreRepeat}
           >
             {t.roll}
-          </Button>
+          </TurnButton>
           <p className={styles.hint} aria-live="polite">
             {hint}
           </p>
