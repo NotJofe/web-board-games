@@ -5,9 +5,10 @@ import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Seat } from '../../../engine';
 import { LanguageProvider } from '../../../i18n';
-import { fuenteGame, type Card, type FuenteMove, type FuenteState } from '..';
+import { DISH_TYPE, fuenteGame, scoreTables, type Card, type CardKind, type FuenteMove, type FuenteState } from '..';
 import { cardTexts } from '../content';
 import { FuenteBoard } from '../ui/FuenteBoard';
+import { alterHidden, makeState, pickAll } from './helpers';
 
 let reduced = false;
 beforeEach(() => {
@@ -169,6 +170,23 @@ describe('puntos mostrados (R13 a R19)', () => {
         const cards = state.hands.p1!;
         cards.forEach((card, i) => {
           fireEvent.click(hand()[i]!);
+          if (cards.length === 2) {
+            // Última elección: en vez de "si terminara ahora", un total por cada carta posible.
+            expect(document.body.textContent, context).not.toContain('Si la ronda terminara ahora');
+            const giver = state.players[(state.round === 2 ? 1 : n - 1) % n]!;
+            const incoming = [...new Map(state.hands[giver]!.map((c) => [c.kind, c])).values()];
+            const rows = [...view.container.querySelectorAll('[class*="compare"] li')];
+            const want = incoming.map((next) => {
+              const tables = { ...state.tables, p1: [...state.tables.p1!, card, next] };
+              const points = oracle(state.players, tables).p1!.points;
+              expect(scoreTables(state.players, tables).p1!.roundPoints, context).toBe(points);
+              const unit = Math.abs(points) === 1 ? 'punto' : 'puntos';
+              return `Con ${names[next.kind].name}: ${points} ${unit}`;
+            });
+            expect(rows.map((row) => row.textContent).sort(), `${context}, ${card.kind}`).toEqual(want.sort());
+            expect(document.body.textContent).toContain(`Si tomas ${names[card.kind].name}, la ronda queda en:`);
+            return;
+          }
           const then = oracle(state.players, { ...state.tables, p1: [...state.tables.p1!, card] }).p1!.points;
           const delta = then - now.p1!.points;
           const unit = Math.abs(then) === 1 ? 'punto' : 'puntos';
@@ -408,5 +426,306 @@ describe('animación (900 ms)', () => {
     view.unmount();
     const again = render(board(after(3, 1), seats));
     expect(animated(again.container)).toBe(0);
+  });
+});
+
+describe('última carta automática (R11)', () => {
+  const LABELS = {
+    es: {
+      pick: 'Última elección:',
+      auto: 'Última carta, automática:',
+      alone: '(1 carta llegó sola)',
+      two: 'Última elección. Después te llegará sola una de estas dos:',
+      one: 'Última elección. Después te llegará sola:',
+      or: 'o',
+      compare: (dish: string) => `Si tomas ${dish}, la ronda queda en:`,
+      ifNow: 'Si la ronda terminara ahora',
+    },
+    en: {
+      pick: 'Last pick:',
+      auto: 'Automatic last card:',
+      alone: '(1 card came on its own)',
+      two: 'Last pick. After it, one of these two comes to you on its own:',
+      one: 'Last pick. After it, this comes to you on its own:',
+      or: 'or',
+      compare: (dish: string) => `If you take ${dish}, your round would be:`,
+      ifNow: 'If the round ended now',
+    },
+  };
+  type Language = keyof typeof LABELS;
+
+  /** Estado a mano con los ids p1, p2... de este archivo; con `codes`, cada quien ya tomó. */
+  function lastPickState(hands: string[], codes?: string[]): FuenteState {
+    const start = makeState({ hands });
+    const state = codes ? pickAll(start, codes) : start;
+    let text = JSON.stringify(state);
+    state.players.forEach((id, i) => (text = text.replaceAll(`"${id}"`, `"p${i + 1}"`)));
+    return JSON.parse(text) as FuenteState;
+  }
+
+  /** Las dos últimas cartas de cada ronda según el registro. */
+  function lastTwo(state: FuenteState) {
+    return state.log.flatMap((entry, i) => {
+      if (entry.type !== 'lastCards') return [];
+      const revealed = state.log[i - 1]!;
+      if (revealed.type !== 'revealed') throw new Error('sin "revealed" antes de "lastCards"');
+      return [{ picked: revealed.cards, auto: entry.cards }];
+    });
+  }
+
+  /** La sección de cada persona en el desglose muestra SUS dos cartas y marca una sola fila. */
+  function checkBreakdown(
+    root: HTMLElement,
+    state: FuenteState,
+    round: number,
+    context: string,
+    language: Language = 'es',
+  ) {
+    const labels = LABELS[language];
+    const cards = lastTwo(state)[round - 1]!;
+    const sections = [...root.querySelectorAll('h4')].map((h) => h.closest('section')!);
+    expect(sections, context).toHaveLength(state.players.length);
+    state.players.forEach((player, i) => {
+      const section = sections[i]!;
+      const where = `${context}, ronda ${round}, ${NAMES[i]}`;
+      expect(section.querySelector('h4')!.textContent, where).toContain(NAMES[i]);
+      for (const [label, kind] of [
+        [labels.pick, cards.picked[player]!.kind],
+        [labels.auto, cards.auto[player]!.kind],
+      ] as const) {
+        const lines = [...section.querySelectorAll('p')].filter((p) =>
+          p.textContent!.startsWith(label),
+        );
+        expect(lines, `${where}: ${label}`).toHaveLength(1);
+        expect(lines[0]!.textContent, where).toBe(`${label}${cardTexts[language][kind].name}`);
+        expect(lines[0]!.querySelector('[data-dish]')!.getAttribute('data-dish'), where).toBe(kind);
+      }
+      const marked = [...section.querySelectorAll('li')].filter((li) =>
+        li.textContent!.includes(labels.alone),
+      );
+      expect(marked, `${where}: filas marcadas`).toHaveLength(1);
+      const kinds = [...marked[0]!.querySelectorAll('[data-dish]')].map(
+        (node) => node.getAttribute('data-dish') as CardKind,
+      );
+      expect(kinds, where).toContain(cards.auto[player]!.kind);
+      for (const kind of kinds) {
+        expect(DISH_TYPE[kind], where).toBe(DISH_TYPE[cards.auto[player]!.kind]);
+      }
+    });
+  }
+
+  const summaryOf = (round: number) => region(`Fin de la ronda ${round}`);
+  const rowsWith = (root: Element, kind: CardKind) =>
+    [...root.querySelectorAll('li')].filter((li) => li.querySelector(`[data-dish="${kind}"]`));
+  const sectionOf = (root: HTMLElement, i: number) =>
+    root.querySelectorAll('h4')[i]!.closest('section')!;
+
+  it('pez globo en la última elección y otro que llega solo: ×2, con nota y −2 puntos (R11, R19)', () => {
+    const state = lastPickState(['G N', 'N G'], ['G', 'N']);
+    render(board(state, seatsFor(2)));
+    const summary = summaryOf(1);
+    checkBreakdown(summary, state, 1, 'dos peces globo');
+    const ana = sectionOf(summary, 0);
+    expect(ana.textContent).toContain('Última elección:Pez globo');
+    expect(ana.textContent).toContain('Última carta, automática:Pez globo');
+    const rows = rowsWith(ana, 'pufferfish').filter((li) => li.textContent!.includes('×2'));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.textContent).toBe('Pez globo ×2 (1 carta llegó sola)-2 puntos');
+    expect(ana.querySelector('h4')!.textContent).toContain('-2 en la ronda, -2 en total');
+  });
+
+  it.each([
+    ['nigiri', 'N'],
+    ['salsa', 'S'],
+    ['maki de 2', 'M2'],
+    ['maki de 3', 'M3'],
+    ['tempura de langostino', 'TL'],
+    ['tempura de verdura', 'TV'],
+    ['jengibre', 'J'],
+    ['mochi', 'Mo'],
+  ])('llega solo %s: la nota va en su fila y no en la del pez globo', (_name, code) => {
+    // Ana toma pez globo; Beto toma nigiri y le pasa a Ana la carta que queda.
+    const state = lastPickState(['G N', `N ${code}`], ['G', 'N']);
+    render(board(state, seatsFor(2)));
+    const summary = summaryOf(1);
+    checkBreakdown(summary, state, 1, code);
+    const puffer = rowsWith(sectionOf(summary, 0), 'pufferfish');
+    expect(puffer).toHaveLength(1);
+    expect(puffer[0]!.textContent).toBe('Pez globo ×15 puntos');
+  });
+
+  it.each([
+    ['tempura', 'TL', 'TV', 'shrimpTempura'],
+    ['maki', 'M2', 'M3', 'maki3'],
+  ] as const)('%s con las dos clases: una sola nota en la fila común', (_n, first, second, kind) => {
+    const state = lastPickState([`${first} N`, `N ${second}`], [first, 'N']);
+    render(board(state, seatsFor(2)));
+    const rows = rowsWith(sectionOf(summaryOf(1), 0), kind);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.querySelectorAll('[data-dish]')).toHaveLength(2);
+    expect(rows[0]!.textContent!.split('(1 carta llegó sola)')).toHaveLength(2);
+  });
+
+  it.each([2, 3, 4, 5])(
+    '%i jugadores: resumen, final e historial usan las cartas de cada ronda y persona',
+    (n) => {
+      const picks = picksPerRound(n);
+      for (let seed = 1; seed <= 3; seed++) {
+        const context = `semilla ${seed}, ${n} jugadores`;
+        const seats = seatsFor(n);
+        for (const round of [1, 2]) {
+          const state = after(n, round * picks, seed);
+          const view = render(board(state, seats));
+          checkBreakdown(summaryOf(round), state, round, `${context}, resumen`);
+          // Al cerrarlo quedan en la consulta las rondas ya jugadas.
+          fireEvent.click(screen.getByRole('button', { name: 'Seguir' }));
+          const history = [...view.container.querySelectorAll<HTMLElement>('details > section')];
+          expect(history, context).toHaveLength(round);
+          history.forEach((section, i) =>
+            checkBreakdown(section, state, i + 1, `${context}, historial`),
+          );
+          view.unmount();
+        }
+        const state = after(n, 3 * picks, seed);
+        const view = render(board(state, seats));
+        checkBreakdown(region('Puntuación final'), state, 3, `${context}, final`);
+        const history = [...view.container.querySelectorAll<HTMLElement>('details > section')];
+        expect(history, context).toHaveLength(2);
+        history.forEach((section, i) =>
+          checkBreakdown(section, state, i + 1, `${context}, historial final`),
+        );
+        view.unmount();
+      }
+    },
+    120_000,
+  );
+
+  /** Aviso con las cartas posibles, comparación y descripción del botón: solo con 2 cartas. */
+  function checkWarning(state: FuenteState, size: number, language: Language, context: string) {
+    const labels = LABELS[language];
+    const view = render(board(state, seatsFor(state.players.length)));
+    const last = size === 2;
+    const options = fuenteGame.viewFor(state, 'p1').lastCardOptions;
+    const unique = [...new Set(options ?? [])];
+    const title = unique.length === 1 ? labels.one : labels.two;
+    const text = () => view.container.textContent!;
+    const warning = () => {
+      expect(text().includes(title), `${context}: aviso`).toBe(last);
+      expect(text().includes(unique.length === 1 ? labels.two : labels.one), context).toBe(false);
+      const box = view.container.querySelector('[class*="warning"]')!;
+      expect(
+        [...box.querySelectorAll('[data-dish]')].map((n) => n.getAttribute('data-dish')),
+        context,
+      ).toEqual(unique);
+      const named = unique.map((kind) => cardTexts[language][kind].name);
+      expect(box.textContent, context).toBe(last ? title + named.join(` ${labels.or} `) : '');
+    };
+    const cards = () => view.container.querySelectorAll<HTMLElement>('button[aria-pressed]');
+    expect(cards(), context).toHaveLength(size);
+    warning();
+    expect(view.container.querySelector('[class*="compare"]'), context).toBeNull();
+    cards().forEach((card) => {
+      fireEvent.click(card);
+      warning();
+      expect(text().includes(labels.ifNow), `${context}: si terminara ahora`).toBe(!last);
+      const compare = view.container.querySelector('[class*="compare"]');
+      expect(compare !== null, context).toBe(last);
+      if (compare) {
+        const name = card.textContent!;
+        expect(compare.querySelector('p')!.textContent).toBe(labels.compare(name));
+        expect(compare.querySelectorAll('li')).toHaveLength(unique.length);
+        expect(compare.closest('[aria-live]'), `${context}: fuera de regiones vivas`).toBeNull();
+      }
+    });
+    const take = view.container.querySelector('button[data-take]')!;
+    const ids = take.getAttribute('aria-describedby');
+    if (last) {
+      const described = ids!.split(' ').map((id) => document.getElementById(id)!.textContent);
+      expect(described, context).toHaveLength(2);
+      expect(described[0]).toContain(title);
+    } else expect(ids, context).toBeNull();
+    view.unmount();
+  }
+
+  const WARNING_CASES = (['es', 'en'] as const).flatMap((language) =>
+    [2, 3, 4, 5].map((n) => [language, n] as const),
+  );
+
+  it.each(WARNING_CASES)(
+    '%s, %i jugadores: el aviso sale solo en la última elección de cada ronda',
+    (language, n) => {
+      localStorage.setItem('web-juegos:language', language);
+      const picks = picksPerRound(n);
+      // En cada ronda: al empezar, tras una elección, con 3 cartas y con 2.
+      const moments = [0, picks, 2 * picks].flatMap((r) => [r, r + 1, r + picks - 2, r + picks - 1]);
+      for (const cycles of moments) {
+        const state = after(n, cycles);
+        // Al empezar las rondas 2 y 3 sale antes el resumen: se comprueba aparte.
+        if (cycles > 0 && cycles % picks === 0) {
+          const view = render(board(state, seatsFor(n)));
+          expect(view.container.textContent).not.toContain(LABELS[language].two);
+          expect(view.container.textContent).not.toContain(LABELS[language].one);
+          view.unmount();
+          continue;
+        }
+        checkWarning(state, state.hands.p1!.length, language, `${n} jugadores, ${cycles}`);
+      }
+      const view = render(board(after(n, 3 * picks), seatsFor(n)));
+      expect(view.container.textContent).not.toContain(LABELS[language].two);
+      view.unmount();
+    },
+  );
+
+  it.each(['es', 'en'] as const)('%s: con dos cartas iguales se muestra un solo plato', (language) => {
+    localStorage.setItem('web-juegos:language', language);
+    checkWarning(lastPickState(['N S', 'G G']), 2, language, 'iguales');
+  });
+
+  const htmlOf = (state: FuenteState) => {
+    const view = render(board(state, seatsFor(state.players.length)));
+    const html = () => view.container.innerHTML.replace(/_r_\w+_|«r\w+»|:r\w+:/g, 'ID');
+    const seen = [html()];
+    const cards = view.container.querySelectorAll<HTMLElement>('button[aria-pressed]');
+    cards.forEach((card) => {
+      fireEvent.click(card);
+      seen.push(html());
+    });
+    view.unmount();
+    return seen;
+  };
+
+  it.each([2, 3, 4, 5])(
+    '%i jugadores: el HTML de la última elección no depende de cuál carta va a llegar',
+    (n) => {
+      // La persona 1 recibe la fuente de la última de la mesa (R9, ronda 1).
+      const build = (incoming: string) =>
+        lastPickState(['G N', ...Array<string>(n - 2).fill('S J'), incoming]);
+      for (const [one, other] of [['G N', 'N G'], ['Mo M3', 'M3 Mo'], ['TL TV', 'TV TL']]) {
+        const reference = htmlOf(build(one!));
+        expect(reference.at(-1)).toContain('Si tomas ');
+        expect(htmlOf(build(other!)), other).toEqual(reference);
+        // Ya eligió: cualquiera de las dos.
+        const last = `p${n}`;
+        for (const move of fuenteGame.legalMoves(build(one!), last)) {
+          expect(htmlOf(fuenteGame.applyMove(build(one!), last, move))).toEqual(
+            htmlOf(fuenteGame.applyMove(build(one!), last, fuenteGame.legalMoves(build(one!), last)[0]!)),
+          );
+        }
+      }
+      for (let seed = 1; seed <= 4; seed++) {
+        const state = after(n, picksPerRound(n) - 1, seed);
+        const altered = alterHidden(structuredClone(state), 'p1');
+        expect(htmlOf(altered), `semilla ${seed}`).toEqual(htmlOf(state));
+      }
+    },
+  );
+
+  it('en inglés: resumen con la nota y las dos cartas', () => {
+    localStorage.setItem('web-juegos:language', 'en');
+    const state = lastPickState(['G N', 'N G'], ['G', 'N']);
+    render(board(state, seatsFor(2)));
+    const summary = region('End of round 1');
+    checkBreakdown(summary, state, 1, 'inglés', 'en');
+    expect(sectionOf(summary, 0).textContent).toContain('Pufferfish ×2 (1 card came on its own)-2 points');
   });
 });

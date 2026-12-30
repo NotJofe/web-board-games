@@ -15,7 +15,7 @@ import {
   turnText,
   type SeatSetup,
 } from '../../../app/__tests__/toyUi';
-import { LADDERS, SNAKES, laddersGame, type LaddersState } from '..';
+import { LADDERS, laddersGame, type LaddersState } from '..';
 
 const KEY = 'web-juegos:match:escaleras';
 const SEED = 2024;
@@ -345,7 +345,7 @@ describe('dibujo', () => {
     expect(cells.map((c) => c.n)).toEqual(fromTop);
   });
 
-  it('R7: la descripción accesible dice las mismas escaleras y serpientes que las reglas', () => {
+  it('R7: la descripción accesible dice las escaleras y serpientes de la partida', () => {
     open();
     startGame(two);
     const pairs = (title: string) => {
@@ -355,8 +355,10 @@ describe('dibujo', () => {
         to: Number(m[2]),
       }));
     };
-    expect(pairs('Escaleras')).toEqual(LADDERS);
-    expect(pairs('Serpientes')).toEqual(SNAKES);
+    // El tablero de esta partida, no las constantes.
+    expect(pairs('Escaleras')).toEqual(saved()!.ladders);
+    expect(pairs('Serpientes')).toEqual(saved()!.snakes);
+    expect(saved()!.ladders).not.toEqual(LADDERS);
   });
 
   const spots = () =>

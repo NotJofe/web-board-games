@@ -110,5 +110,10 @@ export interface FuenteView {
   mochis: Record<PlayerId, number>;
   scores: Record<PlayerId, number>;
   deckSize: number;
+  /**
+   * Solo en la última elección (`handSize` 2): las dos cartas entre las que estará la que
+   * llegará sola a `viewer`, en el orden de DECK_COMPOSITION. En otro caso, `null` (R32).
+   */
+  lastCardOptions: CardKind[] | null;
   log: FuenteEvent[];
 }

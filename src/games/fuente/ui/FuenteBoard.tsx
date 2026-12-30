@@ -1,9 +1,10 @@
-import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { Fragment, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import {
   passDirection,
   ROUNDS,
   scoreTables,
   type Card,
+  type CardKind,
   type FuenteEvent,
   type FuenteMove,
   type FuenteView,
@@ -132,6 +133,11 @@ export function FuenteBoard({
     target?.focus({ preventScroll: true });
   }, [view.log.length, view.choice?.id, summaryOpen]);
 
+  /** En la última elección, los platos que pueden llegar solos (R11); iguales, una vez. */
+  const options = view.lastCardOptions && [...new Set(view.lastCardOptions)];
+  const warningId = useId();
+  const compareId = useId();
+
   // Lo que se ve de la ronda en curso. Los puntos salen de las reglas.
   const scored = scoreTables(view.players, view.tables);
   const mine = scored[viewer]!;
@@ -141,6 +147,18 @@ export function FuenteBoard({
           ...view.tables,
           [viewer]: [...view.tables[viewer]!, selected],
         })[viewer]!.roundPoints
+      : null;
+
+  // Cómo quedaría la ronda con el plato elegido y cada carta que puede llegar.
+  const outcomes =
+    move && selected && options
+      ? options.map((kind: CardKind) => ({
+          kind,
+          ...scoreTables(view.players, {
+            ...view.tables,
+            [viewer]: [...view.tables[viewer]!, selected, { id: -1, kind }],
+          })[viewer]!,
+        }))
       : null;
 
   const seatIndex = view.players.indexOf(viewer);
@@ -246,7 +264,7 @@ export function FuenteBoard({
       {summary ? (
         <section className={styles.summary} aria-labelledby="fuente-summary">
           <h3 id="fuente-summary">{t.roundOver(summary.round)}</h3>
-          <RoundBreakdown event={summary} players={view.players} seats={seats} />
+          <RoundBreakdown event={summary} log={view.log} players={view.players} seats={seats} />
           <Button data-focus onClick={closeSummary} onKeyDown={ignoreRepeat}>
             {t.proceed}
           </Button>
@@ -258,7 +276,7 @@ export function FuenteBoard({
           {lastRound && (
             <>
               <h3>{t.roundOver(lastRound.round)}</h3>
-              <RoundBreakdown event={lastRound} players={view.players} seats={seats} />
+              <RoundBreakdown event={lastRound} log={view.log} players={view.players} seats={seats} />
             </>
           )}
         </section>
@@ -290,26 +308,67 @@ export function FuenteBoard({
           </section>
 
           <div className={styles.detail}>
-            <div aria-live="polite">
-              {selected ? (
-                <>
-                  <p>
-                    <strong>
-                      {view.choice ? t.chosen(names[selected.kind].name) : names[selected.kind].name}
-                    </strong>{' '}
-                    {names[selected.kind].rule}
-                  </p>
-                  {after !== null && <p>{t.change(mine.roundPoints, after)}</p>}
-                </>
-              ) : (
-                <p>{t.touchHint}</p>
+            {/* Todo el texto va junto, arriba; el botón, abajo. */}
+            <div>
+              {/* Aparte del detalle: se anuncia al aparecer y no en cada toque. */}
+              <div id={warningId} className={styles.warning} aria-live="polite">
+                {options && (
+                  <>
+                    <p>{options.length > 1 ? t.lastPickWarning : t.lastPickSame}</p>
+                    <p className={styles.options}>
+                      {options.map((kind, index) => (
+                        <Fragment key={kind}>
+                          {index > 0 && <span> {t.or} </span>}
+                          <span className={styles.option}>
+                            <DishIcon kind={kind} className={styles.smallIcon} />
+                            {names[kind].name}
+                          </span>
+                        </Fragment>
+                      ))}
+                    </p>
+                  </>
+                )}
+              </div>
+              <div aria-live="polite">
+                {selected ? (
+                  <>
+                    <p>
+                      <strong>
+                        {view.choice ? t.chosen(names[selected.kind].name) : names[selected.kind].name}
+                      </strong>{' '}
+                      {names[selected.kind].rule}
+                    </p>
+                    {after !== null && !options && <p>{t.change(mine.roundPoints, after)}</p>}
+                  </>
+                ) : (
+                  <p>{t.touchHint}</p>
+                )}
+                {legalMoves.length === 0 && !view.choice && <p>{t.notYet}</p>}
+              </div>
+              {/* Fuera de las regiones vivas; el botón de tomar lo lee como descripción. */}
+              {outcomes && (
+                <div id={compareId} className={styles.compare}>
+                  <p>{t.compareTitle(names[selected!.kind].name)}</p>
+                  <ul>
+                    {outcomes.map((outcome) => (
+                      <li key={outcome.kind}>
+                        <DishIcon kind={outcome.kind} className={styles.smallIcon} />
+                        <span>{t.withCard(names[outcome.kind].name)}: </span>
+                        <strong>{t.points(outcome.roundPoints)}</strong>
+                      </li>
+                    ))}
+                  </ul>
+                  {outcomes.some((outcome) => outcome.makiPieces > 0) && <p>{t.makiNote}</p>}
+                </div>
               )}
-              {legalMoves.length === 0 && !view.choice && <p>{t.notYet}</p>}
             </div>
             {!view.choice && (
               <Button
                 className={styles.take}
                 data-take
+                aria-describedby={
+                  options ? [warningId, outcomes && compareId].filter(Boolean).join(' ') : undefined
+                }
                 aria-disabled={!move}
                 onClick={confirm}
                 onKeyDown={ignoreRepeat}
@@ -379,7 +438,7 @@ export function FuenteBoard({
           {(final ? rounds.slice(0, -1) : rounds).map((round) => (
             <section key={round.round}>
               <h3>{t.roundOver(round.round)}</h3>
-              <RoundBreakdown event={round} players={view.players} seats={seats} />
+              <RoundBreakdown event={round} log={view.log} players={view.players} seats={seats} />
             </section>
           ))}
         </details>

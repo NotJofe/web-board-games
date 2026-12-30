@@ -34,11 +34,16 @@ function rngFor(...dice: number[]): number {
 
 const DIE_RNG = [1, 2, 3, 4, 5, 6].map((die) => rngFor(die));
 
+const jumps = (pairs: [number, number][]) => pairs.map(([from, to]) => ({ from, to }));
+/** El tablero base de R7, sobre el que se resuelven los ejemplos. */
+const base = () => ({ ladders: jumps(UP), snakes: jumps(DOWN) });
+
 /** Partida de Ana y Beto con Ana en `from` y el próximo dado fijado. */
 function at(from: number, die: number, players = ['ana', 'beto']): LaddersState {
   const state = laddersGame.setup(players, 1);
   return {
     ...state,
+    ...base(),
     rng: DIE_RNG[die - 1]!,
     positions: { ...state.positions, ana: from },
     current: 'ana',
@@ -46,7 +51,13 @@ function at(from: number, die: number, players = ['ana', 'beto']): LaddersState 
 }
 
 /** Lo que la especificación dice que pasa al tirar `die` desde `from`. */
-function expected(player: PlayerId, from: number, die: number) {
+function expected(
+  player: PlayerId,
+  from: number,
+  die: number,
+  up_: Map<number, number> = ladder,
+  down_: Map<number, number> = snake,
+) {
   const log: object[] = [{ type: 'rolled', player, value: die }];
   const reached = Math.min(from + die, 100);
   log.push({ type: 'moved', player, from, to: reached });
@@ -55,8 +66,8 @@ function expected(player: PlayerId, from: number, die: number) {
     square = 200 - from - die;
     log.push({ type: 'bounced', player, from: 100, to: square });
   }
-  const up = ladder.get(square);
-  const down = snake.get(square);
+  const up = up_.get(square);
+  const down = down_.get(square);
   if (up !== undefined) log.push({ type: 'climbed', player, from: square, to: up });
   if (down !== undefined) log.push({ type: 'slid', player, from: square, to: down });
   square = up ?? down ?? square;
@@ -102,7 +113,7 @@ describe('preparación y componentes', () => {
     expect([...seen].sort()).toEqual([1, 2, 3, 4, 5, 6]);
   });
 
-  it('R7: las escaleras y serpientes son las de la tabla', () => {
+  it('R7: el tablero base es el de la tabla', () => {
     const pairs = (jumps: readonly { from: number; to: number }[]) =>
       jumps.map((j) => [j.from, j.to]).sort((a, b) => a[0]! - b[0]!);
     expect(pairs(LADDERS)).toEqual(UP);
@@ -306,6 +317,7 @@ describe('información, azar e inmutabilidad', () => {
       players: seats(4),
       positions: state.positions,
       current: 'ana',
+      ...base(),
       log: state.log,
     });
   });
@@ -373,6 +385,11 @@ describe('partidas simuladas', () => {
       const players = seats(n);
       for (let seed = 0; seed < 200; seed++) {
         let state = laddersGame.setup(players, seed);
+        const board = JSON.stringify([state.ladders, state.snakes]);
+        const toMap = (list: { from: number; to: number }[]) =>
+          new Map(list.map((j) => [j.from, j.to]));
+        const up = toMap(state.ladders!);
+        const down = toMap(state.snakes!);
         const squares: Record<string, number> = { ...state.positions };
         let checked = 0;
         let rolls = 0;
@@ -386,7 +403,7 @@ describe('partidas simuladas', () => {
           const added = next.log.slice(checked);
           checked = next.log.length;
           const die = (added[0] as { value: number }).value;
-          const want = expected(player, squares[player]!, die);
+          const want = expected(player, squares[player]!, die, up, down);
           squares[player] = want.square;
           expect(added, context).toEqual(want.log);
           expect(next.positions, context).toEqual(squares);
@@ -394,6 +411,7 @@ describe('partidas simuladas', () => {
             const turn = players.indexOf(player) + (want.again ? 0 : 1);
             expect(next.current, context).toBe(players[turn % n]);
           }
+          expect(JSON.stringify([next.ladders, next.snakes]), context).toBe(board); // R7
           state = next;
         }
         const winners = players.filter((p) => squares[p] === 100);

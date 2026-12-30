@@ -1,4 +1,4 @@
-import { makiPieces, ROUNDS, type FuenteEvent } from '..';
+import { DISH_TYPE, makiPieces, ROUNDS, type CardKind, type FuenteEvent } from '..';
 import { PlayerMarker } from '../../../components/PlayerMarker';
 import type { Seat } from '../../../engine';
 import { useLanguage } from '../../../i18n';
@@ -26,11 +26,27 @@ export function PlayerName({ player, seats }: { player: string; seats: readonly 
   );
 }
 
+/**
+ * Las dos últimas cartas de una ronda: la elegida y la que llegó sola (R11). Son las entradas
+ * del registro justo antes del resumen de ESA ronda.
+ */
+function lastCardsOf(log: readonly FuenteEvent[], round: number) {
+  const end = log.findIndex((event) => event.type === 'roundScored' && event.round === round);
+  const before = log[end - 1];
+  const auto = before?.type === 'lastCards' ? before : null;
+  const revealed = log[end - (auto ? 2 : 1)];
+  return { picked: revealed?.type === 'revealed' ? revealed : null, auto };
+}
+
 /** Filas de una mesa: platos de cada tipo, su cantidad y los puntos que da la vista. */
 export function DishRows({
   table,
   points,
-}: Pick<RoundScored['results'][string], 'table' | 'points'>) {
+  auto,
+}: Pick<RoundScored['results'][string], 'table' | 'points'> & {
+  /** Plato que llegó solo, para marcar su fila en el resumen. */
+  auto?: CardKind;
+}) {
   const t = useFuenteTexts();
   const { language } = useLanguage();
   const names = cardTexts[language];
@@ -48,6 +64,8 @@ export function DishRows({
         } else {
           label = `${names[kinds[0]!.kind].name} ×${count}`;
         }
+        // "Nigiri ×2" no se parte; la nota sí puede bajar de línea.
+        const whole = type !== 'tempura' && type !== 'maki';
         return (
           <li key={type} className={styles.row}>
             <span className={styles.rowIcons}>
@@ -59,7 +77,13 @@ export function DishRows({
               ))}
             </span>
             <span className={styles.rowLabel}>
-              {label}
+              <span className={whole ? styles.whole : undefined}>{label}</span>
+              {auto && DISH_TYPE[auto] === type && (
+                <>
+                  {' '}
+                  <span className={styles.alone}>({t.cameAlone})</span>
+                </>
+              )}
               {kinds.length > 1 && (
                 <span className={styles.srOnly}>
                   {kinds.map((group) => `, ${names[group.kind].name} ×${group.count}`)}
@@ -76,8 +100,23 @@ export function DishRows({
   );
 }
 
-export function RoundBreakdown({ event, players, seats }: Who & { event: RoundScored }) {
+export function RoundBreakdown({
+  event,
+  log,
+  players,
+  seats,
+}: Who & { event: RoundScored; log: readonly FuenteEvent[] }) {
   const t = useFuenteTexts();
+  const { language } = useLanguage();
+  const names = cardTexts[language];
+  const { picked, auto } = lastCardsOf(log, event.round);
+  const taken = (label: string, kind: CardKind, className: string | undefined) => (
+    <p className={className}>
+      <span>{label}:</span>
+      <DishIcon kind={kind} className={styles.smallIcon} />
+      <strong>{names[kind].name}</strong>
+    </p>
+  );
   return (
     <div className={styles.breakdown}>
       {players.map((player) => {
@@ -88,7 +127,17 @@ export function RoundBreakdown({ event, players, seats }: Who & { event: RoundSc
               <PlayerName player={player} seats={seats} />
               <span>{t.roundLine(result.roundPoints, result.total)}</span>
             </h4>
-            <DishRows table={result.table} points={result.points} />
+            {picked && (
+              <div className={styles.lastTwo}>
+                {taken(t.finalPick, picked.cards[player]!.kind, styles.pickedCard)}
+                {auto && taken(t.autoCard, auto.cards[player]!.kind, styles.autoCard)}
+              </div>
+            )}
+            <DishRows
+              table={result.table}
+              points={result.points}
+              auto={auto?.cards[player]!.kind}
+            />
           </section>
         );
       })}

@@ -19,6 +19,20 @@
   border-radius: 4px;
 }
 
+/* Las líneas de casilla se ven bajo escaleras y serpientes. */
+.cell {
+  stroke: color-mix(in srgb, var(--color-line) 55%, white);
+  stroke-width: 3;
+}
+
+.jumpMark {
+  fill: var(--color-ink);
+  stroke: white;
+  stroke-width: 8;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
 .even {
   fill: white;
 }
@@ -59,35 +73,47 @@
   stroke-linecap: round;
 }
 
+.ladderHalo {
+  stroke: white;
+  stroke-width: 14;
+}
+
 .ladderEdge {
   stroke: var(--color-ink);
-  stroke-width: 14;
+  stroke-width: 9;
 }
 
 .ladderWood {
   stroke: var(--palette-amber);
-  stroke-width: 7;
+  stroke-width: 4.5;
+}
+
+.snakeHalo {
+  fill: none;
+  stroke: white;
+  stroke-width: 9;
+  stroke-linejoin: round;
 }
 
 .snakeBody {
   fill: var(--palette-teal);
   stroke: var(--color-ink);
-  stroke-width: 4;
+  stroke-width: 3;
   stroke-linejoin: round;
 }
 
 .snakeSpots {
   fill: none;
   stroke: var(--palette-sand);
-  stroke-width: 10;
+  stroke-width: 6;
   stroke-linecap: round;
-  stroke-dasharray: 2 30;
+  stroke-dasharray: 1 21;
 }
 
 .tongue {
   fill: none;
   stroke: var(--palette-red);
-  stroke-width: 6;
+  stroke-width: 4;
   stroke-linecap: round;
 }
 
@@ -128,15 +154,28 @@
   }
 }
 
-/* Con sitio de sobra, los controles van al lado del tablero. */
+/* Casillas anchas (--ratio es ancho entre alto del dibujo). Controles debajo. */
 @media (min-width: 52rem) {
+  .boardBox {
+    /* 124 / 130: casillas algo más estrechas sin que el tablero gane alto. */
+    width: min(100% * 124 / 130, max(18rem, 100svh - 22rem) * var(--ratio));
+  }
+}
+
+/* En pantallas bajas los controles van al lado, para no quitar alto al tablero. */
+@media (min-width: 52rem) and (max-height: 58rem) {
   .layout {
     flex-wrap: nowrap;
   }
 
+  .boardBox {
+    /* 11.25rem: la columna de controles y su separación. */
+    width: min((100% - 11.25rem) * 124 / 130, max(18rem, 100svh - 15rem) * var(--ratio));
+  }
+
   .controls {
     flex-direction: column;
-    width: 13rem;
+    width: 10rem;
     flex: none;
   }
 }

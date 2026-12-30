@@ -13,7 +13,7 @@ export const laddersContent: Localized<GameContent> = {
         title: 'Preparación',
         paragraphs: [
           'Juegan de 2 a 6 personas. Cada una tiene una ficha, y todas empiezan fuera del tablero, en la Salida.',
-          'El tablero tiene 100 casillas numeradas en zigzag. La 1 está abajo a la izquierda y la 100 arriba a la izquierda. Las escaleras y las serpientes son siempre las mismas.',
+          'El tablero tiene 100 casillas numeradas en zigzag. La 1 está abajo a la izquierda y la 100 arriba a la izquierda. En cada partida, cada extremo de una escalera o serpiente se mueve hasta 2 casillas dentro de su fila. Durante la partida no cambian.',
           'Empieza la primera persona de la lista y el turno sigue ese orden. Se usa un solo dado de 6 caras.',
         ],
       },
@@ -30,8 +30,8 @@ export const laddersContent: Localized<GameContent> = {
         paragraphs: [
           'Solo cuenta la casilla donde termina tu ficha. Pasar por encima de una escalera o de una serpiente no tiene efecto.',
           'Si caes en el inicio de una escalera, subes hasta la casilla donde termina. Si caes en la cabeza de una serpiente, bajas hasta su cola.',
-          'Ejemplo: estás en la Salida y sacas un 4. Caes en la 4, que es el inicio de una escalera, así que subes a la 25.',
-          'Ejemplo: estás en la 20 y sacas un 3. Caes en la 23, que es la cabeza de una serpiente, así que bajas a la 5.',
+          'Ejemplo: si una escalera va de la 4 a la 25 y sacas un 4 desde la Salida, caes en su inicio y subes a la 25.',
+          'Ejemplo: si una serpiente va de la 23 a la 5 y estás en la 20 y sacas un 3, caes en su cabeza y bajas a la 5.',
           'Varias fichas pueden estar en la misma casilla. No se comen ni se empujan.',
         ],
       },
@@ -40,7 +40,7 @@ export const laddersContent: Localized<GameContent> = {
         paragraphs: [
           'Para ganar, tu ficha tiene que llegar exactamente a la 100. Si el dado te lleva más allá, la ficha rebota: llega a la 100 y retrocede lo que sobra.',
           'Ejemplo: estás en la 98 y sacas un 5. Llegarías a la 103, así que llegas a la 100 y retrocedes 3. Quedas en la 97.',
-          'Si después del rebote caes en una casilla con efecto, también se aplica. Por ejemplo, desde la 97 la serpiente te lleva a la 76.',
+          'Si después del rebote caes en una casilla con efecto, también se aplica. Por ejemplo, si una serpiente va de la 97 a la 76 y rebotas en la 97, la serpiente te lleva a la 76.',
         ],
       },
       {
@@ -61,7 +61,7 @@ export const laddersContent: Localized<GameContent> = {
         title: 'Setup',
         paragraphs: [
           'Two to six people play. Each person has one token, and all tokens start off the board, at the Start.',
-          'The board has 100 squares numbered in a zigzag. Square 1 is at the bottom left and square 100 is at the top left. The ladders and snakes are always the same.',
+          'The board has 100 squares numbered in a zigzag. Square 1 is at the bottom left and square 100 is at the top left. In each game, each end of a ladder or snake moves up to 2 squares within its row. During the game they do not change.',
           'The first person in the list starts, and turns follow that order. Use a single six-sided die.',
         ],
       },
@@ -78,8 +78,8 @@ export const laddersContent: Localized<GameContent> = {
         paragraphs: [
           'Only the square where your token ends counts. Passing over a ladder or a snake has no effect.',
           'If you land on the bottom of a ladder, you climb to the square at its top. If you land on a snake\'s head, you slide down to its tail.',
-          'Example: you are on the Start and roll a 4. You land on square 4, the bottom of a ladder, so you climb to square 25.',
-          'Example: you are on square 20 and roll a 3. You land on square 23, a snake\'s head, so you slide down to square 5.',
+          'Example: if a ladder goes from square 4 to square 25, and you are on the Start and roll a 4, you land on its bottom and climb to square 25.',
+          'Example: if a snake goes from square 23 to square 5, and you are on square 20 and roll a 3, you land on its head and slide down to square 5.',
           'Several tokens can be on the same square. They do not capture or push each other.',
         ],
       },
@@ -88,7 +88,7 @@ export const laddersContent: Localized<GameContent> = {
         paragraphs: [
           'To win, your token must land exactly on square 100. If the die takes you past it, the token bounces: it reaches 100 and moves back what is left over.',
           'Example: you are on square 98 and roll a 5. You would reach 103, so you get to 100 and move back 3. You end on square 97.',
-          'If you land on a square with an effect after bouncing, the effect applies too. For example, from 97 the snake takes you to 76.',
+          'If you land on a square with an effect after bouncing, the effect applies too. For example, if a snake goes from 97 to 76 and you bounce onto 97, the snake takes you to 76.',
         ],
       },
       {

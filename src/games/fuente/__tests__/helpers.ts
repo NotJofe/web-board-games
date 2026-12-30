@@ -128,9 +128,24 @@ export function seeded(seed: number, stream = 7): () => number {
   };
 }
 
-/** Cambia solo lo que `player` no puede ver: fuentes ajenas, mazo y elecciones ajenas. */
+/**
+ * Cambia solo lo que `player` no puede ver: fuentes ajenas, mazo y elecciones ajenas. En la
+ * última elección las clases de la fuente que le van a pasar sí se ven (R32): se conservan,
+ * pero cambia su orden y cuál de las dos está elegida.
+ */
 export function alterHidden(state: FuenteState, player: PlayerId): FuenteState {
-  const others = state.players.filter((other) => other !== player);
+  const count = state.players.length;
+  const step = state.round === 2 ? 1 : -1; // de quién recibe (R9)
+  const giver = state.players[(state.players.indexOf(player) + step + count) % count]!;
+  const kept = state.hands[player]?.length === 2 ? giver : null;
+  if (kept) {
+    const hand = state.hands[kept] as Card[];
+    hand.reverse();
+    if (state.choices[kept] !== null) {
+      state.choices[kept] = hand.find((card) => card.id !== state.choices[kept])!.id;
+    }
+  }
+  const others = state.players.filter((other) => other !== player && other !== kept);
   const pool = [...others.flatMap((other) => state.hands[other] as Card[]), ...state.deck].reverse();
   for (const other of others) {
     const size = (state.hands[other] as Card[]).length;

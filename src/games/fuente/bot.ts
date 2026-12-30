@@ -74,6 +74,7 @@ function drawRace(
   chance: number,
   value: (random: () => number) => number,
   random: () => number,
+  ownPicks = picks,
 ): Race {
   const total = (times: number) => {
     let sum = 0;
@@ -83,7 +84,7 @@ function drawRace(
   const race: Race = { rivals: [], own: [] };
   for (let s = 0; s < TUNING.samples; s++) {
     race.rivals.push(Array.from({ length: rivals }, () => total(picks + 1)));
-    race.own.push(total(picks));
+    race.own.push(total(ownPicks));
   }
   return race;
 }
@@ -193,7 +194,10 @@ function gain(context: Context, player: PlayerId, card: Card, base: number): num
 
 function buildContext(view: FuenteView, random: () => number): Context {
   const share = unseenShare(view);
-  const left = view.handSize - 1;
+  // En la última elección, la carta que falta se conoce (ver `chooseNormal`): no se sortea otra.
+  const forced = view.lastCardOptions ? 1 : 0;
+  const picks = view.handSize - 1;
+  const left = picks - forced;
   const rivals = view.players.length - 1;
   const futureRounds = ROUNDS - view.round;
   const perRound = (HAND_SIZE_BY_COUNT[view.players.length] as number) - 1;
@@ -206,17 +210,19 @@ function buildContext(view: FuenteView, random: () => number): Context {
     share,
     maki: drawRace(
       rivals,
-      left,
+      picks,
       makiShare * TUNING.makiTaste,
       (next) => (next() < threes ? (MAKI_PIECES.maki3 as number) : (MAKI_PIECES.maki2 as number)),
       random,
+      left,
     ),
     mochi: drawRace(
       rivals,
-      left + futureRounds * perRound,
+      picks + futureRounds * perRound,
       share.mochi * TUNING.mochiTaste,
       () => 1,
       random,
+      left + futureRounds * perRound,
     ),
   };
 }
@@ -261,9 +267,20 @@ function chooseNormal(
     id: card.id,
     gain: gain(context, receiver, card, theirBase),
   }));
+  // En la última elección llega una de dos cartas conocidas: se promedian las dos.
+  const coming = view.lastCardOptions?.map((kind): Card => ({ id: -1, kind }));
+  const ownGain = (card: Card) => {
+    if (!coming) return gain(context, me, card, ownBase);
+    const table = (view.tables[me] as Card[]).concat(card);
+    const total = coming.reduce(
+      (sum, next) => sum + tableValue(context, me, table.concat(next)),
+      0,
+    );
+    return total / coming.length - ownBase;
+  };
   return pickBest(legalMoves, random, (move) => {
     const left = Math.max(0, ...theirs.filter((item) => item.id !== move.card).map((i) => i.gain));
-    return gain(context, me, cardOf(view, move), ownBase) - (TUNING.denial / (count - 1)) * left;
+    return ownGain(cardOf(view, move)) - (TUNING.denial / (count - 1)) * left;
   });
 }
 

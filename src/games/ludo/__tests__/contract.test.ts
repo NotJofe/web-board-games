@@ -3,4 +3,4 @@
 import { testGameContract } from '../../../engine/__tests__/contract';
 import { entry } from './entry';
 
-testGameContract(entry, { counts: [2], maxMoves: 3000, timeout: 300_000 });
+testGameContract(entry, { counts: [2], maxMoves: 3000, parts: 8, timeout: 300_000 });

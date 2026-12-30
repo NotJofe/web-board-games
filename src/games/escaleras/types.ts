@@ -28,6 +28,12 @@ export interface LaddersState {
   positions: Record<PlayerId, number>;
   /** A quién le toca. Al terminar la partida se queda en el ganador. */
   current: PlayerId;
+  /**
+   * El tablero de esta partida (R7). Faltan en las partidas guardadas antes de que variara:
+   * esas usan el tablero original.
+   */
+  ladders?: Jump[];
+  snakes?: Jump[];
   log: LaddersEvent[];
 }
 
@@ -37,5 +43,8 @@ export interface LaddersView {
   positions: Record<PlayerId, number>;
   /** `null` si la partida terminó. */
   current: PlayerId | null;
+  /** El tablero de esta partida (R7), siempre presente. */
+  ladders: Jump[];
+  snakes: Jump[];
   log: LaddersEvent[];
 }

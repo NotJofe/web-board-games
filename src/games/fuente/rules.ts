@@ -319,7 +319,22 @@ function copyEvent(event: FuenteEvent): FuenteEvent {
   return JSON.parse(JSON.stringify(event)) as FuenteEvent;
 }
 
-/** R31, R32: se construye campo por campo; de las fuentes solo sale la propia. */
+/**
+ * R32: en la última elección se muestran los dos tipos que tiene quien le pasa la fuente a
+ * `player`. Se ordenan para no delatar cuál tomará; no salen ids.
+ */
+function lastCardOptions(state: FuenteState, player: PlayerId): CardKind[] | null {
+  const index = state.players.indexOf(player);
+  if (index < 0 || (state.hands[player] as Card[]).length !== 2) return null;
+  const step = passDirection(state.round) === 'next' ? -1 : 1; // R9
+  const count = state.players.length;
+  const giver = state.players[(index + step + count) % count] as PlayerId;
+  const kinds = (state.hands[giver] as Card[]).map((card) => card.kind);
+  const order = Object.keys(DECK_COMPOSITION);
+  return kinds.sort((a, b) => order.indexOf(a) - order.indexOf(b));
+}
+
+/** R31, R32: se construye campo por campo; de las fuentes ajenas solo sale R32. */
 function viewFor(state: FuenteState, player: PlayerId): FuenteView {
   const hand = state.hands[player] ?? [];
   const choice = hand.find((card) => card.id === state.choices[player]);
@@ -336,6 +351,7 @@ function viewFor(state: FuenteState, player: PlayerId): FuenteView {
     mochis: byPlayer(state.players, (other) => state.mochis[other] as number),
     scores: byPlayer(state.players, (other) => state.scores[other] as number),
     deckSize: state.deck.length,
+    lastCardOptions: lastCardOptions(state, player),
     log: state.log.map(copyEvent),
   };
 }

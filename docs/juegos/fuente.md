@@ -122,12 +122,13 @@ Los puntos se calculan al **final de la ronda**, con todo lo que hay en la mesa.
 
 | Momento | Lo ve cada jugador | No lo ve |
 |---|---|---|
-| Eligiendo | Su fuente, su elección, quién ya eligió, todas las mesas, puntos, mochis, ronda, sentido, cartas por fuente y cartas en el mazo | Fuentes ajenas, elecciones ajenas, contenido y orden del mazo |
+| Eligiendo | Su fuente, su elección, quién ya eligió, todas las mesas, puntos, mochis, ronda, sentido, cartas por fuente y cartas en el mazo. En la última elección, además, lo que dice R32 | Fuentes ajenas (salvo R32), elecciones ajenas, contenido y orden del mazo |
 | Al revelar | Las cartas elegidas por todos | Las fuentes que pasan |
 | Tras pasar | La fuente que ahora tiene | La que entregó |
 | Fin de ronda | Mesas completas y desglose de puntos (registro) | Las cartas que sobran en el mazo |
 
 - **R32. Memoria.** La vista **no** recuerda las fuentes que ya pasaron. Recordarlas es parte de la habilidad. Los bots tampoco las reciben.
+  - **Excepción: la última elección** (2 cartas por fuente). La vista dice qué dos cartas tiene quien le pasa la fuente a ese jugador (según el sentido, R9): una de ellas le llegará sola (R11). Salen en el orden de la tabla de R5, no en el de su fuente, para no insinuar cuál tomará; si son iguales, aparecen las dos. No dice identificadores ni si ya eligió.
 - **R33. Registro (`log`).** Empieza vacío. Solo escribe la jugada que completa las elecciones (una elección suelta se ve en `chosen`, sin entrada). Todas las entradas son iguales para todos:
 
 | Orden | Entrada | Cuándo | Datos |
@@ -155,6 +156,7 @@ El paso de fuentes no genera entrada: se deduce de la ronda (R9).
 | `mochis` | Mochis de rondas ya puntuadas |
 | `scores` | Puntos de rondas ya puntuadas |
 | `deckSize` | Cartas que quedan en el mazo |
+| `lastCardOptions` | Solo con 2 cartas por fuente: las dos clases de carta entre las que estará la última (R32); `null` en otro caso |
 | `log` | Lo ocurrido |
 
 ### Una sola pantalla
@@ -202,7 +204,7 @@ Simulación con semilla fija y jugadores sencillos: un **codicioso** toma lo que
 - **Depende de cuántos jueguen:** el pez globo conviene dejarlo pasar con 2 o 3 y buscarlo con 5; el maki se disputa mucho con 5, y allí renunciar a él puede ser buena idea.
 - **Límite:** estos jugadores no recuerdan fuentes ni toman cartas para estorbar. Conviene revisar los números tras jugar con personas.
 
-**Para las pruebas.** Una partida tiene como máximo 90 jugadas (5 jugadores), así que basta el límite de la batería común. `alterHidden` puede intercambiar cartas entre fuentes ajenas y el mazo.
+**Para las pruebas.** Una partida tiene como máximo 90 jugadas (5 jugadores), así que basta el límite de la batería común. `alterHidden` puede intercambiar cartas entre fuentes ajenas y el mazo; con 2 cartas por fuente debe dejar intactas las clases de la fuente de quien pasa a ese jugador (R32).
 
 ## 10. Variantes elegidas
 
@@ -214,4 +216,5 @@ Simulación con semilla fija y jugadores sencillos: un **codicioso** toma lo que
 - Solo un jengibre por ronda, porque sin ese límite dominaba (R18).
 - **Sin carta para tomar dos platos (palillos):** agregaba un paso más en pantalla pequeña y al pasar el dispositivo, y complicaba las jugadas. Se puede añadir después.
 - **La pantalla no muestra las fuentes ya vistas** (R32): ocuparía mucho espacio a 360 px y quitaría la gracia de recordar.
+- **En la última elección sí se muestran las dos cartas que pueden llegar** (R32), pedido por el usuario el 2026-12-30, para decidir con información. No revela nada nuevo: quien recuerde todo lo visto siempre puede deducirlas (la fuente que vio hace n−1 pases, menos lo revelado desde entonces), comprobado por simulación en 6 300 de 6 300 casos con 2 a 5 jugadores.
 - **Siempre 3 rondas**, también con 4 o 5 personas en un solo dispositivo (hasta 90 turnos de dispositivo, unos 12 a 15 minutos): con 2 rondas los mochis y el cambio de sentido perdían peso.

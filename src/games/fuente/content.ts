@@ -24,8 +24,8 @@ export const fuenteContent: Localized<GameContent> = {
           'Todas las personas eligen a la vez, en secreto, una carta de su fuente. Una vez elegida, no se puede cambiar.',
           'Cuando la última persona elige, las cartas se muestran boca arriba y van a la mesa de cada una.',
           'Luego cada fuente, con lo que le queda, pasa a otra persona. En las rondas 1 y 3 pasa a la siguiente persona de la mesa; en la 2, a la anterior. Con 2 personas, las fuentes se intercambian.',
-          'Después de pasar las fuentes, si a cada una le queda una sola carta, esa carta va directo a la mesa de quien acaba de recibirla. No se elige.',
-          'La pantalla no muestra las fuentes que ya pasaron: tendrás que recordarlas. Si juegan en un solo dispositivo, la pantalla pide pasarlo a cada persona antes de mostrar su fuente.',
+          'Después de pasar las fuentes, si a cada una le queda una sola carta, esa carta va directo a la mesa de quien acaba de recibirla. No se elige. En la última elección, la pantalla muestra las dos cartas de la fuente que vas a recibir: una te llegará sola, según cuál tome la otra persona.',
+          'La pantalla no muestra las fuentes que ya pasaron: tendrás que recordarlas. La única excepción son las dos cartas de la última elección. Si juegan en un solo dispositivo, la pantalla pide pasarlo a cada persona antes de mostrar su fuente.',
         ],
       },
       {
@@ -144,8 +144,8 @@ export const fuenteContent: Localized<GameContent> = {
           'Everyone chooses one card from their platter at the same time, in secret. Once chosen, it cannot be changed.',
           'When the last person chooses, the cards are shown face up and go to the table of each person.',
           'Then each platter, with whatever is left on it, passes to another person. In rounds 1 and 3 it passes to the next person at the table; in round 2, to the previous one. With 2 people, the platters just swap.',
-          'After the platters pass, if each one has only one card left, that card goes straight to the table of whoever just received it. You do not choose it.',
-          'The screen does not show the platters that already passed: you will have to remember them. If you play on one device, the screen asks you to pass it to each person before showing their platter.',
+          'After the platters pass, if each one has only one card left, that card goes straight to the table of whoever just received it. You do not choose it. In the last choice, the screen shows the two cards of the platter you are going to receive: one will come to you on its own, depending on which one the other person takes.',
+          'The screen does not show the platters that already passed: you will have to remember them. The only exception is the two cards of the last choice. If you play on one device, the screen asks you to pass it to each person before showing their platter.',
         ],
       },
       {

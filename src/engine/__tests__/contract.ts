@@ -42,6 +42,8 @@ export interface ContractOptions<State extends object = object> {
    * repartirlos entre archivos; entre todos deben cubrir el rango completo.
    */
   counts?: number[];
+  /** En cuántas pruebas se reparten las partidas de cada número de jugadores (4 por defecto). */
+  parts?: number;
   /** Límite de tiempo de cada prueba, en milisegundos. */
   timeout?: number;
   /**
@@ -496,6 +498,31 @@ function replay(
   check(sameJson(state, final), 'al repetir las mismas jugadas, el estado final difiere');
 }
 
+/**
+ * Parte de `parts` a la que va una semilla. Se suma `seed / 4` para que cada parte mezcle los
+ * cuatro tipos de control (`seed % 4`) y le toquen partidas de la muestra fija.
+ */
+export const shardOf = (seed: number, parts: number) => (seed + Math.floor(seed / 4)) % parts;
+
+/** Las semillas indicadas para un número de jugadores. Lanza en el primer fallo. */
+export function checkContractSeeds<State extends object = object>(
+  entry: AnyGameEntry,
+  count: number,
+  seeds: readonly number[],
+  options: ContractOptions<State> = {},
+): void {
+  const { id, hasHiddenInfo } = entry.definition;
+  check(
+    !hasHiddenInfo || (options as ContractOptions).alterHidden,
+    `[${id}] tiene información oculta: falta pasar alterHidden`,
+  );
+  let altered = 0;
+  for (const seed of seeds) altered += playContractGame(entry, count, seed, options).altered;
+  if ((options as ContractOptions).alterHidden) {
+    check(altered > 0, `[${id}] alterHidden nunca cambió nada: no comprueba nada`);
+  }
+}
+
 /** Todas las semillas para un número de jugadores. Lanza en el primer fallo. */
 export function checkContract<State extends object = object>(
   entry: AnyGameEntry,
@@ -503,18 +530,7 @@ export function checkContract<State extends object = object>(
   options: ContractOptions<State> = {},
 ): void {
   const games = Math.max(options.games ?? DEFAULTS.games, DEFAULTS.games);
-  const { id, hasHiddenInfo } = entry.definition;
-  check(
-    !hasHiddenInfo || (options as ContractOptions).alterHidden,
-    `[${id}] tiene información oculta: falta pasar alterHidden`,
-  );
-  let altered = 0;
-  for (let seed = 0; seed < games; seed++) {
-    altered += playContractGame(entry, count, seed, options).altered;
-  }
-  if ((options as ContractOptions).alterHidden) {
-    check(altered > 0, `[${id}] alterHidden nunca cambió nada: no comprueba nada`);
-  }
+  checkContractSeeds(entry, count, Array.from({ length: games }, (_, seed) => seed), options);
 }
 
 /** Registra las pruebas del contrato para un juego. */
@@ -536,12 +552,18 @@ export function testGameContract<State extends object = object>(
       expect(all).toEqual(expect.arrayContaining(sizes));
     });
 
-    it.each(sizes)(
-      `%i jugadores: ${games} partidas cumplen el contrato`,
-      (count) => {
-        expect(() => checkContract(entry, count, options)).not.toThrow();
-      },
-      options.timeout ?? DEFAULTS.timeout,
-    );
+    // En varias pruebas para que ninguna sea larga: entre todas, las mismas semillas.
+    const parts = options.parts ?? 4;
+    const seeds = Array.from({ length: games }, (_, seed) => seed);
+    describe.each(sizes)('%i jugadores', (count) => {
+      it.each(Array.from({ length: parts }, (_, part) => part))(
+        `${games} partidas cumplen el contrato, parte %i de 0 a ${parts - 1}`,
+        (part) => {
+          const mine = seeds.filter((seed) => shardOf(seed, parts) === part);
+          expect(() => checkContractSeeds(entry, count, mine, options)).not.toThrow();
+        },
+        options.timeout ?? DEFAULTS.timeout,
+      );
+    });
   });
 }

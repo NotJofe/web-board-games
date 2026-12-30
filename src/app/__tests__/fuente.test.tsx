@@ -70,7 +70,14 @@ function act1() {
 
 /** Cambia todo lo que `viewer` no puede ver: fuentes ajenas y mazo (R31). */
 function alterHidden(s: FuenteState, viewer: string | null): FuenteState {
-  const others = s.players.filter((p) => p !== viewer);
+  // En la última elección se ven las clases de la fuente que le van a pasar (R32): se quedan.
+  const n = s.players.length;
+  const at = viewer === null ? -1 : s.players.indexOf(viewer);
+  const giver =
+    at >= 0 && s.hands[viewer!]!.length === 2
+      ? s.players[(at + (s.round === 2 ? 1 : -1) + n) % n]!
+      : null;
+  const others = s.players.filter((p) => p !== viewer && p !== giver);
   const hidden = [...s.deck, ...others.flatMap((p) => s.hands[p]!)];
   const kinds = hidden.map((c) => c.kind).reverse();
   let i = 0;
@@ -78,7 +85,11 @@ function alterHidden(s: FuenteState, viewer: string | null): FuenteState {
   return {
     ...s,
     deck: swap(s.deck),
-    hands: { ...s.hands, ...Object.fromEntries(others.map((p) => [p, swap(s.hands[p]!)])) },
+    hands: {
+      ...s.hands,
+      ...Object.fromEntries(others.map((p) => [p, swap(s.hands[p]!)])),
+      ...(giver && { [giver]: [...s.hands[giver]!].reverse() }),
+    },
   };
 }
 
@@ -111,6 +122,11 @@ describe('dos personas: nada de la fuente ajena', () => {
         expect(dishes(), context).toBe(0);
         expect(lastMove(), context).toBeNull();
         expect(document.querySelectorAll('[aria-pressed]'), context).toHaveLength(0);
+        // R32: sin confirmar, tampoco las dos cartas que pueden llegar.
+        expect(
+          [...document.querySelectorAll('main > div p')].map((node) => node.textContent).join(' '),
+          context,
+        ).not.toMatch(/Después te llegará sola|Si tomas /);
       } else if (handButtons().length > 0) {
         expect(handButtons().map((b) => b.textContent), context).toEqual(names(state().hands[confirmed!]!));
       }

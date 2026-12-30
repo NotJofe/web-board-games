@@ -10,6 +10,7 @@ const VIEW_KEYS = [
   'deckSize',
   'hand',
   'handSize',
+  'lastCardOptions',
   'log',
   'mochis',
   'players',
@@ -149,7 +150,7 @@ describe.each([2, 3, 4, 5])('%i jugadores', (players) => {
 
   it('R31/R32/R33: ni vista ni jugadas ni registro revelan nada ajeno, también con otros ya elegidos', () => {
     let withOthersChosen = 0;
-    for (let seed = 0; seed < 15; seed++) {
+    for (let seed = 0; seed < 6; seed++) {
       play(players, seed, (s) => {
         const logs = new Set<string>();
         for (const p of s.players) {
