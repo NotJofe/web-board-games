@@ -22,16 +22,6 @@ export const UPCOMING = [
       en: 'Look after your crops and make everyone else\'s harder.',
     },
   },
-  {
-    id: 'vitral',
-    minPlayers: 2,
-    maxPlayers: 4,
-    name: { es: 'Vitral', en: 'Vitral' },
-    description: {
-      es: 'Reparte cristales de colores y completa tu ventana.',
-      en: 'Deal out colored glass and complete your window.',
-    },
-  },
 ] as const satisfies readonly {
   id: string;
   minPlayers: number;

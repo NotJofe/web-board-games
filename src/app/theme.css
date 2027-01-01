@@ -17,6 +17,13 @@
   --flag-yellow: #ffc400;
   --flag-blue: #012169;
 
+  /* Vidrios de Vitral (taller y manual). */
+  --glass-amber: #f59f0a;
+  --glass-emerald: #12804a;
+  --glass-amethyst: #7a3db8;
+  --glass-quartz: #f0739b;
+  --glass-pearl: #e4ecf4;
+
   /* Por función. */
   --color-page: var(--palette-ink);
   --color-surface: color-mix(in srgb, var(--palette-mint) 12%, white);

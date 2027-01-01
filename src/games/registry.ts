@@ -17,6 +17,12 @@ import type { LudoMove, LudoState, LudoView } from './ludo';
 import { ludoEasyBot, ludoNormalBot } from './ludo/bot';
 import { describeLudoEvent, ludoContent } from './ludo/content';
 import { LudoBoard } from './ludo/ui/LudoBoard';
+import { vitralGame } from './vitral';
+import type { GlassColor, VitralMove, VitralState, VitralView } from './vitral';
+import { vitralEasyBot, vitralNormalBot } from './vitral/bot';
+import { describeVitralEvent, glassTexts, vitralContent } from './vitral/content';
+import { VitralManualIcon } from './vitral/ui/ManualIcon';
+import { VitralBoard } from './vitral/ui/VitralBoard';
 
 /** Ficha del manual para una pieza o carta: se ve con su dibujo junto al nombre. */
 export interface ManualEntry {
@@ -85,6 +91,11 @@ export interface GameModule<
     viewer: PlayerId,
     language: Language,
   ): string;
+  /**
+   * Si la mesa cuenta esta entrada en su texto. Si falta, las cuenta todas. Sirve para las que
+   * el tablero ya explica con su propio resumen.
+   */
+  isToldByTable?(event: LogEntry<View>): boolean;
 }
 
 export type AnyGameModule = GameModule<object, object, BaseView>;
@@ -117,5 +128,16 @@ const fuente: GameModule<FuenteState, FuenteMove, FuenteView> = {
   describeEvent: (event, seats, _viewer, language) => describeFuenteEvent(event, seats, language),
 };
 
+const vitral: GameModule<VitralState, VitralMove, VitralView> = {
+  entry: { definition: vitralGame, bots: { normal: vitralNormalBot, easy: vitralEasyBot } },
+  content: vitralContent,
+  Board: VitralBoard,
+  ManualIcon: VitralManualIcon,
+  manualIconName: (id, language) => glassTexts[language][id as GlassColor | 'key'].name,
+  describeEvent: (event, seats, _viewer, language) => describeVitralEvent(event, seats, language),
+  // Los puntos de cada ronda y las bonificaciones salen en los resúmenes del tablero.
+  isToldByTable: ({ type }) => type === 'took' || type === 'roundStarted' || type === 'gameEnded',
+};
+
 /** Juegos disponibles, en el orden del catálogo. */
-export const games: readonly AnyGameModule[] = [ladders, ludo, fuente];
+export const games: readonly AnyGameModule[] = [ladders, ludo, fuente, vitral];

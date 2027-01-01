@@ -34,6 +34,7 @@ describe('botDelay', () => {
       escaleras: undefined,
       ludo: 800,
       fuente: 450,
+      vitral: undefined,
     });
   });
 });

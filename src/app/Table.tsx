@@ -184,6 +184,8 @@ function TableContent({ game, initialMatch, onRematch, onBack }: TableProps) {
   // Sin vista en pantalla solo se describe lo público, así que da igual el puesto.
   const describe = (event: object) =>
     game.describeEvent(event, seats, viewer ?? next!.id, language);
+  /** Las que el tablero explica con su propio resumen, la mesa no las repite. */
+  const told = (event: object) => game.isToldByTable?.(event) ?? true;
   const added = (player: PlayerId, before: Match) =>
     getView(entry, match, player).log.slice(getView(entry, before, player).log.length);
   // Una jugada puede escribir varias entradas: se muestran todas.
@@ -198,7 +200,8 @@ function TableContent({ game, initialMatch, onRematch, onBack }: TableProps) {
       .filter((event, index) => others.every((log) => log[index] === event))
       .map((event) => JSON.parse(event) as object);
   }
-  const unseen = viewer === null ? [] : getUnseenLog(entry, match, viewer);
+  lastEvents = lastEvents.filter(told);
+  const unseen = viewer === null ? [] : getUnseenLog(entry, match, viewer).filter(told);
   const viewerName = seats.find((seat) => seat.id === viewer)?.name;
 
   return (
